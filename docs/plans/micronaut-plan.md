@@ -457,11 +457,11 @@ Code lives in public repositories under a personal GitHub account, in a hybrid l
 | `deploy`                                   | Compose files, Kustomize, operator CRs, Keycloak realm, one folder per implementation (GitOps source)                                                                                                                                               |
 | `infra-aws`                                | Terraform / OpenTofu (shared)                                                                                                                                                                                                                       |
 | `ai-skills`                                | Claude Code plugin marketplace (shared)                                                                                                                                                                                                             |
-| `.github`                                  | Reusable workflows, templates, organization profile page                                                                                                                                                                                            |
+| `.github`                                  | Reusable workflows, templates, project landing page                                                                                                                                                                                                 |
 
 - CI in the monorepo builds and deploys only the services a change touches (path filters plus the Maven reactor); each service is tagged and released separately with release-please in monorepo mode.
 
-- Repos carry topics and custom properties (`implementation = micronaut | spring | shared`); a GitHub Project board tracks work across all repos.
+- Repos carry topics only (custom properties are organization-only); a GitHub Project board tracks work across all repos.
 
 - New services are created with a generator task inside the monorepo instead of a template repo.
 
@@ -487,7 +487,7 @@ Code lives in public repositories under a personal GitHub account, in a hybrid l
 
 - CodeQL (Java, TypeScript), secret scanning with push protection, dependency-review action, OIDC federation for cloud deploys.
 
-- Repository rulesets applied by script (required checks, signed commits, linear history), CODEOWNERS, Renovate for Maven, npm, Actions, Docker and the platform version.
+- Repository rulesets applied by script (required checks, signed commits, linear history, pull request required, no approval while the project has one developer), CODEOWNERS, Renovate for Maven, npm, Actions, Docker and the platform version.
 
 - GitHub Packages needs authentication even to read Maven packages: developers use a PAT in `~/.m2/settings.xml`, CI uses `GITHUB_TOKEN` with `packages: read`.
 

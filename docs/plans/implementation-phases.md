@@ -34,11 +34,13 @@ Every phase ends with something that runs locally with `task up`, passes CI and 
 
 An empty service template builds, tests and publishes from CI before any feature code exists.
 
-- The 10 public repos under the personal GitHub account, Apache 2.0 licence, READMEs that open by calling this a technology test project, a placeholder codename kept in one config value, repository rulesets applied by script, CODEOWNERS, Renovate.
+- The 10 public repos under the personal GitHub account, Apache 2.0 licence, READMEs that open by calling this a technology test project, a placeholder codename kept in one config value, repository rulesets applied by script (pull request and checks required, signed commits, no approval while solo), CODEOWNERS, Renovate.
 
 - `.github` reusable workflows, Taskfile commands, lefthook hooks, SonarQube Cloud quality gate, CodeQL, dependency review.
 
 - `task setup` for WSL2 (Ubuntu 26.04, `.wslconfig`, kernel settings, checks for the preinstalled Java 25, Node 26, Go 1.27 and Docker Desktop, SSH key and gh login; installs Liberica NIK 25, pnpm, Task, lefthook, kind, Tilt).
+
+- A minimal Micronaut platform parent and BOM (Java 25, build plugins, native profile, quality checks) and the service template built on it, so the hello-world service can build a native image; the starters come in phase 1.
 
 - Shared Dockerfile templates (java-jvm, java-native, go, nginx) and publishing to ghcr.io, GitHub Packages Maven and npm.
 
@@ -52,7 +54,7 @@ An empty service template builds, tests and publishes from CI before any feature
 
 A user signs up, signs in with MFA through the BFF and sees their own profile.
 
-- Micronaut `platform` parent, BOM and starters (core, web, data, security, test); first release.
+- Micronaut `platform` starters (core, web, data, security, test) on top of the phase 0 parent; first release.
 
 - Compose stack: PostgreSQL, Keycloak, Valkey, Mailpit.
 
@@ -86,7 +88,7 @@ The core product works: people post in their profile, groups and organizations, 
 
 Posts carry images and short videos, and people talk in direct messages.
 
-- media-service with MinIO, ClamAV and the Go workers (image resizing, video up to 2 minutes); `media-uploaded` / `media-ready` / `media-failed` events.
+- media-service with MinIO, ClamAV and the Go workers (image resizing, video up to 2 minutes), whose messaging interface gets both a Kafka and a Pulsar adapter now, each tested against its broker; `media-uploaded` / `media-ready` / `media-failed` events.
 
 - messaging-service: 1:1 and group conversations, read receipts, typing indicators over the BFF's real-time channel.
 

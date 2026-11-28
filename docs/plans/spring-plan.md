@@ -397,11 +397,11 @@ Code lives in public repositories under a personal GitHub account, in a hybrid l
 | `deploy`                                    | Compose files, Kustomize, operator CRs, Keycloak realm, one folder per implementation (GitOps source)                                                                                                                                                                                                                |
 | `infra-aws`                                 | Terraform / OpenTofu (shared)                                                                                                                                                                                                                                                                                        |
 | `ai-skills`                                 | Claude Code plugin marketplace (shared)                                                                                                                                                                                                                                                                              |
-| `.github`                                   | Reusable workflows, templates, organization profile page                                                                                                                                                                                                                                                             |
+| `.github`                                   | Reusable workflows, templates, project landing page                                                                                                                                                                                                                                                                  |
 
 - CI in the monorepo builds and deploys only the services a change touches (path filters plus Gradle's project graph and build cache); each service is tagged and released separately with release-please in monorepo mode.
 
-- Repos carry topics and custom properties (`implementation = micronaut | spring | shared`); a GitHub Project board tracks work across all repos.
+- Repos carry topics only (custom properties are organization-only); a GitHub Project board tracks work across all repos.
 
 - New services are created with a generator task inside the monorepo instead of a template repo.
 
