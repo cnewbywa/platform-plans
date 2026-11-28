@@ -190,4 +190,4 @@ These are agreed but come after phase 9, in no fixed order.
 
 - **Delivery:** canary releases; a real aws-prod deployment if credits allow.
 
-Still open in the Application plan: the working title, and whether registration is open, invite-only or demo-only. Both need an answer by phase 1.
+Still open in the Application plan: the working title, needed by phase 1. Registration is decided: personal accounts register themselves, and organizations are invite-only.

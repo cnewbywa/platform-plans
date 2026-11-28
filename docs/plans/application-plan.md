@@ -159,7 +159,7 @@ A post is text plus an ordered list of media attachments (images and videos), in
 
 Users can send private messages to each other; a message follows the same content rules as a post (up to 256 characters of text plus images and videos) but is visible only to the people in the conversation.
 
-- **Conversations:** one-to-one and group conversations, both in phase one. A group conversation has a fixed maximum size (e.g. 32 participants); its creator can add and remove participants, and anyone can leave. New participants see messages from the moment they join (assumption).
+- **Conversations:** one-to-one and group conversations, both in phase one. A group conversation has a fixed maximum size (e.g. 32 participants); its creator can add and remove participants, and anyone can leave. New participants see messages from the moment they join.
 
 - **Who can message whom:** if the recipient follows the sender, the message (or the invitation to a group conversation) arrives directly; otherwise it lands in the recipient's message requests, which they can accept or decline. Declining hides the conversation and stops further messages from that sender.
 
@@ -203,7 +203,7 @@ Every user has a presence state (online, away or offline) shown as a coloured do
 
 - **Where it shows:** avatars in direct messages, group conversation and member lists, and profiles. No "last seen" time in phase one.
 
-- **Who can see it (assumption):** logged-in users who share a conversation, group or organization with the person, and their followers (approved followers only for private accounts). Visitors who are not logged in never see presence.
+- **Who can see it:** logged-in users who share a conversation, group or organization with the person, and their followers (approved followers only for private accounts). Visitors who are not logged in never see presence.
 
 - **More states later:** the model allows adding states such as "Do not disturb" without changes to the indicators' design.
 
@@ -282,7 +282,7 @@ A starter analytics page shows the top 10 most-reacted and top 10 most-viewed po
 
 - Period selector: all time, last 30 days, last 10 days, or a custom from–to date range; dates are interpreted in the user's time zone.
 
-- Counts are the reactions and views that happened within the period, regardless of when the post was published (assumption).
+- Counts are the reactions and views that happened within the period, regardless of when the post was published.
 
 **Views (new tracking)**
 
@@ -385,7 +385,7 @@ Search covers posts (text and tags), people and groups, and only ever returns wh
 | Posts and tags  | Public posts                           | Public posts, followers-only posts of accounts they follow, posts in their groups and organizations |
 | People          | Public profiles (handle, display name) | All profiles, including private accounts (name only; their posts stay hidden)                       |
 | Groups          | Public groups                          | Public and private groups (name and description) and groups inside their organizations              |
-| Organizations   | Not listed                             | Only organizations they belong to (assumption)                                                      |
+| Organizations   | Not listed                             | Only organizations they belong to                                                                   |
 | Direct messages | No                                     | Not searchable in phase one                                                                         |
 
 **Experience**
@@ -563,7 +563,7 @@ A small helper in the UI lets users do simple tasks by typing commands ("set me 
 
 ## Assumptions and open questions
 
-The plan above makes the assumptions below; each one changes rules, services or the authorization model, so they need a decision before the plan is final.
+Decisions made during planning, and the questions still open.
 
 **Decided**
 
@@ -613,10 +613,8 @@ The plan above makes the assumptions below; each one changes rules, services or 
 
 - Phase one also includes in-app notifications (email later), blocking and reporting with a moderation queue, account deletion and data download, fixed rate limits, WCAG 2.2 AA accessibility and a demo-data seed job.
 
+- **Registration:** personal accounts register themselves on every environment, with email verification, the fixed rate limits, malware scanning of uploads, and reporting with the moderation queue; automated image and video moderation can be added later if abuse appears. Organizations need an invite: an app admin creates the organization and invites its first admin, and people join an organization only by invite. An invite sent to an email address without an account lets that person register through the invite link.
+
 **Still open**
 
 - [ ] **Working title:** a name for the app and the repositories.
-
-<!-- -->
-
-- [ ] **Registration on deployed environments:** open to anyone, invite-only, or demo accounts only? Open registration with image and video uploads would need stronger content moderation, possibly automated scanning.
