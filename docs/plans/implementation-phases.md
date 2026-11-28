@@ -70,7 +70,7 @@ A user signs up, signs in with MFA through the BFF and sees their own profile.
 
 The core product works: people post in their profile, groups and organizations, and read feeds.
 
-- space-service: users' spaces, groups, organizations, memberships, invites that must be accepted, roles.
+- space-service: users' spaces, groups, organizations, memberships, invites that must be accepted, roles. Only the application admin creates organizations, through an admin-only endpoint called with task org:create until the admin area arrives in phase 4.
 
 - OpenFGA for ReBAC; each service writes its relationships through the outbox and the shared library.
 
@@ -106,7 +106,7 @@ The app is safe to open to strangers.
 
 - moderation-service: reports on posts, replies, users and direct messages (the reported message plus up to 5 earlier ones), blocking, moderator queue.
 
-- Abuse protection: rate limits in Valkey, upload limits. Application admin area: moderation queue, suspending and reinstating users, MFA reset, and the audit log of every admin action.
+- Abuse protection: rate limits in Valkey, upload limits. Application admin area: moderation queue, creating organizations, suspending and reinstating users, MFA reset, and the audit log of every admin action.
 
 - Account self-service: organizations enforcing MFA, data export, account deletion through the GDPR erasure workflow.
 
@@ -144,7 +144,7 @@ The same stack runs on Kubernetes locally and on aws-test, deployed by GitOps.
 
 - Argo CD, migrations as sync-hook Jobs, Kyverno policies, the self-hosted Grafana stack.
 
-- `infra-aws`: aws-test as one EC2 instance with k3s, `task aws:up` / `aws:down` with the 4-hour TTL; aws-prod defined as code only.
+- `infra-aws`: aws-test as one EC2 instance with k3s, `task aws:up` / `aws:down` with the 4-hour TTL; aws-prod defined as code only. On aws-test, Keycloak self-registration stays off until email sending exists, and Mailpit is reachable only by port-forward.
 
 **Done when:** a merged PR reaches aws-test through Argo CD and the smoke suite passes there.
 
