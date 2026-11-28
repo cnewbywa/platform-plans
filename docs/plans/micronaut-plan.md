@@ -328,7 +328,7 @@ The same stack runs in Docker Compose for daily work and on a local kind or k3d 
 
 - Probes on Micronaut health endpoints, resource limits, HPA, sealed-secrets or External Secrets.
 
-- NetworkPolicies: reporting-mcp reaches only ClickHouse and Keycloak; app-mcp only the gateway and Keycloak; each service only its own database and Kafka.
+- NetworkPolicies: reporting-mcp reaches only ClickHouse and Keycloak; app-mcp only the gateway and Keycloak; each service its own database, Kafka, Keycloak, OpenFGA and Valkey, plus only what it declares: the services it calls (from its contracts), SeaweedFS and ClamAV for media-service and the media workers, OpenSearch for search-service. Policies are default-deny and generated from each service's declared dependencies, and the kind smoke test fails if a declared call is blocked.
 
 - Tilt or Skaffold for the dev loop.
 

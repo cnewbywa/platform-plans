@@ -196,7 +196,7 @@ Each service stores its aggregates as MongoDB documents; Debezium streams docume
 
 - Upsert tables need the stream partitioned by primary key, and upsert metadata uses server memory: size servers for the number of live keys.
 
-**Lockstep rule.** A document-shape change ships with its enrichment-function change and a contract test in the owning service repo; Pinot schema changes go to `data-platform` with a matching test. CDC uses an allowlist, not a denylist: each Debezium source captures only listed collections (collection.include.list) and drops sensitive fields with field.exclude.list, and the enrichment functions copy only allowlisted fields into app/reporting. Never captured: message bodies and attachments, organization statuses, MFA and session data, email addresses and display names (reporting uses stable hashed IDs). A contract test fails if a field outside the allowlist appears in a Pinot schema.
+**Lockstep rule.** A document-shape change ships with its enrichment-function change and a contract test in the owning service repo; Pinot schema changes go to `data-platform` with a matching test. CDC uses an allowlist, not a denylist: each Debezium source captures only listed collections (collection.include.list) and drops every other field with field.exclude.list, and the enrichment functions copy only allowlisted fields into app/reporting. Debezium's MongoDB connector has no field include list, so the exclude list is generated at build time from the collection's JSON Schema validator minus the allowlist: a new field stays excluded until someone allowlists it. Never captured: message bodies and attachments, organization statuses, MFA and session data, email addresses and display names (reporting uses stable hashed IDs). A contract test writes a document with every schema field and fails if a field outside the allowlist appears in app/cdc or in a Pinot schema.
 
 ## Data reconciliation
 
@@ -306,7 +306,7 @@ The same three environments as the Micronaut plan (local, an AWS test environmen
 
 - **Memory:** Pulsar plus Pinot is heavier than Kafka plus ClickHouse; Compose profiles (`core`, `reporting`, `mcp`) let you start only what you need.
 
-- **Kubernetes:** Kustomize base and overlays (`local`, `aws-test`, `aws-prod`), Gateway API, NetworkPolicies (reporting-mcp reaches only the Pinot broker and Keycloak; app-mcp only the gateway and Keycloak; each service only its own MongoDB and Pulsar).
+- **Kubernetes:** Kustomize base and overlays (`local`, `aws-test`, `aws-prod`), Gateway API, NetworkPolicies (reporting-mcp reaches only the Pinot broker and Keycloak; app-mcp only the gateway and Keycloak; each service its own MongoDB, Pulsar, Keycloak, OpenFGA and Valkey, plus only what it declares: the services it calls, SeaweedFS and ClamAV for media, OpenSearch for search; policies are default-deny and generated from declared dependencies, and the kind smoke test fails if a declared call is blocked).
 
 - **AWS:** EKS in one EU region (default eu-north-1, Stockholm) with Karpenter and Graviton nodes, Terraform or OpenTofu in `infra-aws`, Secrets Manager with External Secrets, Argo CD GitOps, GitHub OIDC for deploys. aws-test arrives in phase 7; aws-prod stays code only.
 
