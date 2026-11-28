@@ -8,21 +8,21 @@ The platform is a set of Java 25 / Micronaut 5 microservices with a React 19 fro
 
 This is a plan only; nothing is implemented yet.
 
-| Area              | Target                                | Notes                                                                    |
-|-------------------|---------------------------------------|--------------------------------------------------------------------------|
-| Language          | Java 25                               | Virtual threads, ScopedValue, records, sealed types; no preview features |
-| Backend framework | Micronaut 5.1.x                       | Java 25 baseline, Jackson 3, JSpecify nullability                        |
-| Build             | Maven 3.9 (Java only)                 | No Gradle or Kotlin anywhere                                             |
-| Native            | GraalVM for JDK 25                    | All Java services ship as native images                                  |
-| Frontend          | React 19.3 + TypeScript 7             | Vite 8, React Compiler, Node 26 LTS                                      |
-| Backend tests     | JUnit 6                               | AssertJ, Testcontainers, ArchUnit                                        |
-| Frontend tests    | Vitest + Testing Library              | MSW, Playwright, axe                                                     |
-| Auth              | OAuth2 / OIDC via Keycloak            | BFF for the SPA, token exchange for MCP                                  |
-| OLTP              | PostgreSQL 19                         | One database per service                                                 |
-| Reporting         | ClickHouse 26.8 LTS                   | Fed by Debezium CDC through Kafka                                        |
-| Messaging         | Kafka 4.4 (KRaft)                     | Domain events via outbox, plus CDC                                       |
-| Runtime           | Docker Compose, Kubernetes (kind/k3d) | Bind mounts / hostPath persistence                                       |
-| Source control    | GitHub                                | Reusable Actions workflows, GHCR, GitHub Packages                        |
+| Area              | Target                                | Notes                                                                                                              |
+|-------------------|---------------------------------------|--------------------------------------------------------------------------------------------------------------------|
+| Language          | Java 25                               | Virtual threads, ScopedValue, records, sealed types; no preview features                                           |
+| Backend framework | Micronaut 5.2.x (5.2.8 or later)      | Java 25 baseline, Jackson 3, JSpecify nullability; 5.2.8 (23 Nov 2026) carries Security and Servlet advisory fixes |
+| Build             | Maven 3.9 (Java only)                 | No Gradle or Kotlin anywhere                                                                                       |
+| Native            | GraalVM for JDK 25                    | All Java services ship as native images                                                                            |
+| Frontend          | React 19.3 + TypeScript 7             | Vite 8, React Compiler, Node 26 LTS                                                                                |
+| Backend tests     | JUnit 6                               | AssertJ, Testcontainers, ArchUnit                                                                                  |
+| Frontend tests    | Vitest + Testing Library              | MSW, Playwright, axe                                                                                               |
+| Auth              | OAuth2 / OIDC via Keycloak            | BFF for the SPA, token exchange for MCP                                                                            |
+| OLTP              | PostgreSQL 19                         | One database per service                                                                                           |
+| Reporting         | ClickHouse 26.8 LTS                   | Fed by Debezium CDC through Kafka                                                                                  |
+| Messaging         | Kafka 4.4 (KRaft)                     | Domain events via outbox, plus CDC                                                                                 |
+| Runtime           | Docker Compose, Kubernetes (kind/k3d) | Bind mounts / hostPath persistence                                                                                 |
+| Source control    | GitHub                                | Reusable Actions workflows, GHCR, GitHub Packages                                                                  |
 
 Versions checked on 28 Nov 2026, preferring an LTS line wherever a project has one (Java 25, Liberica NIK 25, Node 26, ClickHouse 26.8); confirm the latest patch releases at project start. Maven stays on 3.9.x until Maven 4 reaches GA, and PostgreSQL 19 (GA 19 Nov 2026) is adopted once the Debezium and CloudNativePG releases in use list it as supported; until then 18 is the fallback. Sources: [Micronaut releases](https://micronaut.io/category/release-announcements/), [Micronaut 5](https://micronaut.io/category/micronaut-5/), [React 19.3](https://www.devx.com/coding/19-3-view-transitions-fragment-refs/).
 

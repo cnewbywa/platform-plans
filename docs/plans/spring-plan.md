@@ -8,7 +8,7 @@ This is a second implementation of the same platform, built to try different tec
 
 | Area              | Micronaut plan            | This plan                             | Notes                                                                     |
 |-------------------|---------------------------|---------------------------------------|---------------------------------------------------------------------------|
-| Backend framework | Micronaut 5.1             | Spring Boot 4.2.x                     | 4.2.0 GA on 19 Nov 2026 (Spring Framework 7.1, OSS support to Dec 2027)   |
+| Backend framework | Micronaut 5.2             | Spring Boot 4.2.x                     | 4.2.0 GA on 19 Nov 2026 (Spring Framework 7.1, OSS support to Dec 2027)   |
 | Language          | Java 25                   | Java 25                               | Virtual threads, ScopedValue, records, sealed types                       |
 | Build             | Maven                     | Gradle 9.9.x, Kotlin DSL              | Kotlin only in build scripts; application code is Java                    |
 | Native            | GraalVM (Liberica NIK)    | Liberica NIK + Spring AOT             | Same distribution choice                                                  |
