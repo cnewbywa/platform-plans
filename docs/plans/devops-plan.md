@@ -45,7 +45,7 @@ All code lives in ten public repositories under a personal GitHub account: one m
 | `ai-skills`          | Claude Code plugin marketplace (skills, review agents)                                                                                                                                      |
 | `.github`            | Reusable workflows, issue and PR templates, the project landing page, the ruleset script                                                                                                    |
 
-- **Finding things:** the README of `.github` is the landing page, states that this is a technology test project, and links both implementations; it and the main repos are pinned on the account profile.
+- **Finding things:** the README of `.github` is the landing page, states that this is a technology test project, and links both implementations; it and the main repos are pinned on the account profile. The plans themselves are mirrored read-only into a separate platform-plans repo (docs/plans/), pushed from claude.ai whenever they change.
 
 - **Grouping:** topics (`micronaut`, `spring-boot`, `shared`, `go`) and custom properties (`implementation = micronaut | spring | shared`, `type = services | library | infra`), which rulesets also use.
 
