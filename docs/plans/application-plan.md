@@ -36,7 +36,7 @@ Every post has exactly one audience, chosen when it is written, and that audienc
 | Public organization group     | All organization members                           | Members of that group | Any organization member joins with one click                                                             |
 | Private organization group    | Members of that group                              | Members of that group | Join request approved by the group's admin, or added by an admin; only organization members can be in it |
 
-- Accounts are public by default; a user can switch their account to private. A private account can only post to its followers, so every post on it needs an approved follower to be read.
+- Accounts are public by default; a user can switch their account to private. A private account's own posts reach only its approved followers. In a group it belongs to, the group's audience decides who sees a post, whether the author's account is private or public.
 
 - On a public account anyone can follow with one click, so "followers" is a lightweight audience there, not a private one.
 
@@ -63,7 +63,7 @@ Roles are relationships between a user and a space (group or organization), plus
 | Organization admin  | One organization       | Everything a member can, plus add and remove members, create organization groups and add their first members and admins, invite members, approve join requests for private organization groups, remove any post in the organization, pin up to 5 posts in the organization feed and in each of its groups, require MFA for all members |
 | Application admin   | Whole application      | Manage all users (suspend, delete), groups and organizations; remove any post; appoint or replace admins of any space; reset a user's MFA                                                                                                                                                                                              |
 
-- Every group and organization always has at least one admin; the last admin cannot leave without appointing another. Organization groups have their own admins, appointed by the organization admin who creates the group; from then on they add and remove that group's members (all of whom must be organization members).
+- Every group and organization always has at least one admin; the last admin cannot leave, or delete their account, without first appointing another admin or deleting the group. Organization groups have their own admins, appointed by the organization admin who creates the group; from then on they add and remove that group's members (all of whom must be organization members). An organization admin manages every organization group (creates and deletes it, appoints its admins) but reads a private group's posts only after joining it.
 
 - Application admin actions are written to an audit log.
 
@@ -177,7 +177,7 @@ Users can send private messages to each other; a message follows the same conten
 
   - Messages are stored encrypted at rest; end-to-end encryption is out of scope.
 
-  - Application admins cannot read messages (assumption: moderation of messages only through a future reporting feature).
+  - Application admins cannot read messages. When a participant reports a message, that message and up to 5 earlier messages in the conversation are copied into the report for the moderation queue; nothing else in the conversation is visible to moderators.
 
   - Reporting databases receive only counts (messages per day), never message content or participants.
 
@@ -571,7 +571,7 @@ The plan above makes the assumptions below; each one changes rules, services or 
 
 - Accounts and groups are public by default: one click to follow or join. Private accounts and private groups need approval from the account owner or a group admin.
 
-- Private accounts post to followers only; they cannot post publicly.
+- Private accounts post to followers only on their own profile and cannot post publicly there; in groups they belong to, the group's rules apply.
 
 - Organizations are invite only, and the invited user must accept. Groups inside an organization are either public within the organization or private (approval or invite).
 

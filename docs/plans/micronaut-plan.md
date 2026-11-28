@@ -210,7 +210,7 @@ Each service's Postgres changes flow through one Debezium connector per database
 
 3.  `reporting`: curated, documented views (column comments carry business meaning); the only layer exposed to reporting-service and reporting-mcp.
 
-**Lockstep rule.** A change to a replicated table ships in one PR in the owning service repo: the Postgres migration, the Debezium config and the raw ClickHouse table. Reporting-layer changes go to the `data-platform` repo, and a contract test catches drift.
+**Lockstep rule.** A change to a replicated table ships in one PR in the owning service repo: the Postgres migration, the Debezium config and the raw ClickHouse table. Reporting-layer changes go to the `data-platform` folder of the monorepo, and a contract test catches drift. CDC uses an allowlist, not a denylist: each Debezium connector names the tables (table.include.list) and columns (column.include.list) it captures, so nothing else reaches Kafka or ClickHouse. Never captured: message bodies and attachments, organization statuses, MFA and session data, email addresses and display names (reporting uses stable hashed IDs). A contract test fails if a column outside the allowlist appears in a raw ClickHouse table.
 
 ## Data reconciliation
 

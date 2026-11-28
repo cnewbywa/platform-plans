@@ -196,7 +196,7 @@ Each service stores its aggregates as MongoDB documents; Debezium streams docume
 
 - Upsert tables need the stream partitioned by primary key, and upsert metadata uses server memory: size servers for the number of live keys.
 
-**Lockstep rule.** A document-shape change ships with its enrichment-function change and a contract test in the owning service repo; Pinot schema changes go to `data-platform` with a matching test.
+**Lockstep rule.** A document-shape change ships with its enrichment-function change and a contract test in the owning service repo; Pinot schema changes go to `data-platform` with a matching test. CDC uses an allowlist, not a denylist: each Debezium source captures only listed collections (collection.include.list) and drops sensitive fields with field.exclude.list, and the enrichment functions copy only allowlisted fields into app/reporting. Never captured: message bodies and attachments, organization statuses, MFA and session data, email addresses and display names (reporting uses stable hashed IDs). A contract test fails if a field outside the allowlist appears in a Pinot schema.
 
 ## Data reconciliation
 

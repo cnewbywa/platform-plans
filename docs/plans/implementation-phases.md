@@ -58,7 +58,7 @@ A user signs up, signs in with MFA through the BFF and sees their own profile.
 
 - Compose stack: PostgreSQL, Keycloak, Valkey, Mailpit.
 
-- account-service (profile, settings, UUIDv7, UTC with offset), bff-service (session cookie in Valkey, token exchange), Keycloak realm with TOTP, WebAuthn and recovery codes.
+- account-service (profile, settings, UUIDv7, UTC with offset), bff-service (session cookie in Valkey, token exchange), Keycloak realm with TOTP, WebAuthn and recovery codes. An application admin role exists from the start; until the admin area arrives in phase 4, MFA resets go through the Keycloak admin console, whose admin events are the audit trail.
 
 - Frontend shell: React 19.3, TanStack Router and Query, i18n for EN/FI/SV, sign-in, profile page, accessibility checks in CI.
 
@@ -104,9 +104,9 @@ The app is safe to open to strangers.
 
 - search-service with OpenSearch: posts, people, groups, tags.
 
-- moderation-service: reporting posts and users, blocking, moderator queue.
+- moderation-service: reports on posts, replies, users and direct messages (the reported message plus up to 5 earlier ones), blocking, moderator queue.
 
-- Abuse protection: rate limits in Valkey, upload limits.
+- Abuse protection: rate limits in Valkey, upload limits. Application admin area: moderation queue, suspending and reinstating users, MFA reset, and the audit log of every admin action.
 
 - Account self-service: organizations enforcing MFA, data export, account deletion through the GDPR erasure workflow.
 
@@ -116,7 +116,7 @@ The app is safe to open to strangers.
 
 CDC feeds the reporting database and users see their analytics page.
 
-- Debezium per service database into Kafka, ClickHouse sink, layered schema (raw → materialized views → reporting).
+- Debezium per service database into Kafka with table and column allowlists (no message text, organization statuses or personal fields), ClickHouse sink, layered schema (raw → materialized views → reporting).
 
 - reporting-service and the analytics page: top 10 liked and viewed posts for users and group admins, all time / 30 days / 10 days / custom.
 
