@@ -34,16 +34,16 @@ system architecture · Spring Boot, MongoDB, Pulsar, Pinot
 
 The layout matches the Micronaut plan; only the data path changes: MongoDB change streams go through Debezium into Pulsar, enrichment functions flatten them, and Pinot ingests the result.
 
-| Component                                                | Role                                                                                                                                               | Talks to                                |
-|----------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------|
-| bff-service                                              | Spring Security OAuth2 client, HttpOnly session cookie, proxies `/api/**` with the access token (Spring Cloud Gateway Server MVC with token relay) | Keycloak, gateway                       |
-| Edge gateway                                             | Kubernetes Gateway API (Envoy Gateway)                                                                                                             | All services                            |
-| Domain services (placeholders: customer, order, catalog) | Business logic, own MongoDB database, events via outbox                                                                                            | Own DB, Pulsar, other services via REST |
-| enrichment functions                                     | Pulsar Functions (Java) that flatten and denormalize CDC documents for reporting                                                                   | Pulsar                                  |
-| reporting-service                                        | Report APIs over a metric catalog; the only UI path to Pinot                                                                                       | Pinot broker                            |
-| app-mcp                                                  | MCP tools built only on application APIs                                                                                                           | Keycloak, gateway                       |
-| reporting-mcp                                            | Read-only MCP access to Pinot reporting tables                                                                                                     | Keycloak, Pinot broker                  |
-| Keycloak                                                 | OAuth2/OIDC authorization server, token exchange (RFC 8693)                                                                                        | All of the above                        |
+| Component                                                                                                            | Role                                                                                                                                               | Talks to                                |
+|----------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------|
+| bff-service                                                                                                          | Spring Security OAuth2 client, HttpOnly session cookie, proxies `/api/**` with the access token (Spring Cloud Gateway Server MVC with token relay) | Keycloak, gateway                       |
+| Edge gateway                                                                                                         | Kubernetes Gateway API (Envoy Gateway)                                                                                                             | All services                            |
+| Domain services (account, space, post, messaging, media, search, notification, moderation; see the Application plan) | Business logic, own MongoDB database, events via outbox                                                                                            | Own DB, Pulsar, other services via REST |
+| enrichment functions                                                                                                 | Pulsar Functions (Java) that flatten and denormalize CDC documents for reporting                                                                   | Pulsar                                  |
+| reporting-service                                                                                                    | Report APIs over a metric catalog; the only UI path to Pinot                                                                                       | Pinot broker                            |
+| app-mcp                                                                                                              | MCP tools built only on application APIs                                                                                                           | Keycloak, gateway                       |
+| reporting-mcp                                                                                                        | Read-only MCP access to Pinot reporting tables                                                                                                     | Keycloak, Pinot broker                  |
+| Keycloak                                                                                                             | OAuth2/OIDC authorization server, token exchange (RFC 8693)                                                                                        | All of the above                        |
 
 **Service rules**
 
@@ -144,11 +144,11 @@ All Spring Boot services, including the BFF and both MCP servers, ship as native
 
 One Pulsar cluster carries domain events, raw CDC streams and enriched reporting streams, separated by namespace, permissions and per-namespace policies.
 
-| Namespace       | Content                                              | Producer                            | Consumers                 |
-|-----------------|------------------------------------------------------|-------------------------------------|---------------------------|
-| `app/events`    | Domain events (public contract), e.g. `order-placed` | Debezium MongoDB outbox router      | Subscribing services      |
-| `app/cdc`       | Raw document changes per collection                  | Debezium MongoDB source (Pulsar IO) | Enrichment functions only |
-| `app/reporting` | Flattened, denormalized records keyed by primary key | Pulsar Functions                    | Pinot real-time tables    |
+| Namespace       | Content                                                | Producer                            | Consumers                 |
+|-----------------|--------------------------------------------------------|-------------------------------------|---------------------------|
+| `app/events`    | Domain events (public contract), e.g. `post-published` | Debezium MongoDB outbox router      | Subscribing services      |
+| `app/cdc`       | Raw document changes per collection                    | Debezium MongoDB source (Pulsar IO) | Enrichment functions only |
+| `app/reporting` | Flattened, denormalized records keyed by primary key   | Pulsar Functions                    | Pinot real-time tables    |
 
 - Services use Spring for Apache Pulsar: `PulsarTemplate` and `@PulsarListener`, with typed schemas registered in Pulsar's built-in schema registry (backward compatibility).
 
@@ -206,7 +206,7 @@ CDC failures are usually silent, so the reporting data in Pinot is checked again
 |--------------------------------------------------------------------------------------------------------------------------------------------------|------------|--------------------------------------------------|
 | Pipeline health: Debezium source status and lag, Pulsar subscription backlog, Pinot ingestion lag, dead-letter topic counts                      | Continuous | Stopped or slow components                       |
 | End-to-end freshness: each service writes a heartbeat document every 30 s (Debezium heartbeat); a check compares its timestamp in Pinot with now | Continuous | Stuck pipeline even when components look healthy |
-| Counts and key totals per collection and time bucket (e.g. orders by day and status, revenue by day)                                             | Hourly     | Missing or duplicated data, most bugs            |
+| Counts and key totals per collection and time bucket (e.g. posts by day and audience, reactions by day)                                          | Hourly     | Missing or duplicated data, most bugs            |
 | Bucketed checksums: hash of `id + version` per key range on both sides, drill down to keys when a bucket differs                                 | Daily      | Individual missing, stale or undeleted records   |
 
 - **Watermark:** only documents last changed before now minus a safety margin are compared, so in-flight changes cause no false alarms. Soft deletes and the source version are part of the comparison.
@@ -215,7 +215,7 @@ CDC failures are usually silent, so the reporting data in Pinot is checked again
 
 - **Ownership:** each service exposes an internal, authenticated reconciliation endpoint returning its own counts and bucket checksums (provided by `platform-starter-mongo`); nothing reads a service's database directly.
 
-- **Checker:** a `reconciliation` Kubernetes CronJob in `data-platform-pinot` calls the endpoints, queries Pinot with the read-only principal, and publishes results as Prometheus metrics with alerts on mismatch.
+- **Checker:** a `reconciliation` Kubernetes CronJob in `spring-platform/data-platform` calls the endpoints, queries Pinot with the read-only principal, and publishes results as Prometheus metrics with alerts on mismatch.
 
 - **Repair:** Debezium incremental snapshots (via a signal collection) re-read a collection or key range while streaming continues; Pinot upsert tables make the replay idempotent. Steps live in a runbook referenced by the `app-cdc-change` skill.
 
@@ -242,7 +242,7 @@ Backups are configured in every environment as part of a complete setup, even if
 
 - **Restore order:** restore a service database, then reset the Debezium connector (the old change-stream resume token is no longer valid) and run an incremental snapshot so Pulsar and Pinot catch up; upsert tables deduplicate by key.
 
-- **Runbook and drills:** a restore runbook per component in the `deploy-spring` repo; a quarterly restore drill is defined (restore into a scratch namespace, run reconciliation against it) even if not yet scheduled.
+- **Runbook and drills:** a restore runbook per component in the `deploy` repo; a quarterly restore drill is defined (restore into a scratch namespace, run reconciliation against it) even if not yet scheduled.
 
 - **Monitoring:** alert when the last successful backup or oplog upload is older than its expected interval.
 
@@ -268,7 +268,7 @@ The same two MCP servers as in the Micronaut plan, built with Spring AI 2.1's MC
 
 3.  Query options per request: timeout, result row limit; the server rejects anything but a single `SELECT`.
 
-4.  Curated tools (`revenue_by_period`, `top_customers`) built on the reporting-service metric catalog, plus `list_tables`, `describe_table` and a parameterized `run_select`.
+4.  Curated tools (`top_posts_by_period`, `engagement_by_day`) built on the reporting-service metric catalog, plus `list_tables`, `describe_table` and a parameterized `run_select`.
 
 A negative-test suite proves the server cannot reach the controller API, other tables or other Pinot users' data.
 
@@ -288,15 +288,21 @@ The frontend and auth model are unchanged from the Micronaut plan, so the `front
 
 The same three environments as the Micronaut plan (local, an AWS test environment, AWS prod), with operators and managed services swapped for the new data stack.
 
-| Concern                     | Local Compose                    | Kubernetes (kind/k3d, EKS)                                       | AWS managed option                                       |
-|-----------------------------|----------------------------------|------------------------------------------------------------------|----------------------------------------------------------|
-| MongoDB                     | Single-node replica set          | Percona Operator for MongoDB (includes backup and PITR)          | MongoDB Atlas on AWS over PrivateLink                    |
-| Pulsar                      | Standalone mode (one container)  | Apache Pulsar Helm chart (brokers, BookKeeper, metadata store)   | StreamNative Cloud on AWS, or self-hosted on EKS         |
-| Pinot                       | All-in-one quick-start container | Pinot Helm chart (controller, broker, server, minion, ZooKeeper) | StarTree Cloud, or self-hosted on EKS with S3 deep store |
-| Debezium + Pulsar Functions | Run inside Pulsar standalone     | Pulsar Functions worker / IO connectors in the cluster           | Same as Kubernetes                                       |
-| Keycloak                    | Container with realm import      | Keycloak operator                                                | Keycloak on EKS, database on RDS Postgres                |
+| Concern                     | Local Compose                                                              | Kubernetes (kind/k3d, EKS)                                       | AWS managed option                                       |
+|-----------------------------|----------------------------------------------------------------------------|------------------------------------------------------------------|----------------------------------------------------------|
+| MongoDB                     | Single-node replica set                                                    | Percona Operator for MongoDB (includes backup and PITR)          | MongoDB Atlas on AWS over PrivateLink                    |
+| Pulsar                      | Standalone mode (one container)                                            | Apache Pulsar Helm chart (brokers, BookKeeper, metadata store)   | StreamNative Cloud on AWS, or self-hosted on EKS         |
+| Pinot                       | All-in-one quick-start container                                           | Pinot Helm chart (controller, broker, server, minion, ZooKeeper) | StarTree Cloud, or self-hosted on EKS with S3 deep store |
+| Debezium + Pulsar Functions | Run inside Pulsar standalone                                               | Pulsar Functions worker / IO connectors in the cluster           | Same as Kubernetes                                       |
+| Keycloak                    | Container with realm import                                                | Keycloak operator                                                | Keycloak on EKS, database on RDS Postgres                |
+| Valkey                      | Container                                                                  | StatefulSet                                                      | Amazon ElastiCache for Valkey                            |
+| OpenFGA                     | Container with a PostgreSQL store (shared with Keycloak's database server) | OpenFGA Helm chart                                               | OpenFGA on EKS, store on RDS                             |
+| Media storage               | MinIO                                                                      | MinIO operator                                                   | S3 with CloudFront for signed media links                |
+| OpenSearch                  | Single node                                                                | OpenSearch operator                                              | Amazon OpenSearch Service, or the operator on EKS        |
+| Go media workers, ClamAV    | Containers (Pulsar adapter selected)                                       | Deployments                                                      | Same as Kubernetes                                       |
+| Mail                        | Mailpit                                                                    | Mailpit                                                          | Mailpit until email sending arrives in a later phase     |
 
-- **Persistence:** bind mounts under `./.data/{mongo,pulsar,pinot,keycloak}` locally; hostPath / local-path volumes on kind; EBS gp3 and S3 (Pulsar tiered storage, Pinot deep store) on AWS.
+- **Persistence:** bind mounts under `./.data/{mongo,pulsar,pinot,keycloak,minio,opensearch}` locally; hostPath / local-path volumes on kind; EBS gp3 and S3 (Pulsar tiered storage, Pinot deep store) on AWS.
 
 - **Memory:** Pulsar plus Pinot is heavier than Kafka plus ClickHouse; Compose profiles (`core`, `reporting`, `mcp`) let you start only what you need.
 
@@ -346,7 +352,7 @@ All AWS resources run in one EU region (default `eu-north-1`, Stockholm), and pe
 
 - **Minimize copies:** domain events carry IDs, not personal data, where possible; enrichment functions drop or pseudonymize personal fields before Pinot (stable hashed IDs instead of names and emails); logs and traces contain no personal data (enforced by a log-masking filter in `platform-starter-core`).
 
-- **Erasure workflow:** an admin-only `POST /privacy/erasure-requests` in a small `privacy-service` publishes `subject-erasure-requested` on Pulsar. Each service deletes or anonymizes that person's documents and answers with `subject-erased`; the request is complete when every registered service has answered, with an alert well before the one-month GDPR deadline.
+- **Erasure workflow:** `account-service` owns it. A user's own account deletion (after the 14-day grace period) or an admin request publishes `subject-erasure-requested` on Pulsar. Each service deletes or anonymizes that person's documents and answers with `subject-erased`; the request is complete when every registered service has answered, with an alert well before the one-month GDPR deadline.
 
 - **Propagation:** CDC carries the deletes through Pulsar to Pinot, where upsert tables apply them as deletes and compaction physically removes the old records; `app/cdc` and `app/reporting` namespaces use short retention (7 days) and tiered storage excludes them; Valkey keys for the person are evicted; Keycloak deletes the user account.
 
@@ -381,7 +387,7 @@ These conventions apply to every service, event, API and UI screen.
 
 **Rolling deployments.** Because at least two instances run during every rollout, document changes follow expand-then-contract (readers accept old and new `schemaVersion`), APIs and events keep the previous version until all consumers move, and scheduled jobs run as Kubernetes CronJobs or behind a distributed lock (ShedLock with MongoDB).
 
-**Decided during app planning:** authorization model and tenancy, cross-service workflows (sagas), and service-to-service authentication. **Added alongside the app layer:** observability backends and SLOs, progressive delivery, feature flags, load and security testing, data retention, multi-repo local development and AWS cost controls. Cross-region disaster recovery is out of scope.
+**Decided during app planning:** authorization uses OpenFGA relationships, and organizations and groups are spaces in `space-service` (see the Application plan). Cross-service workflows are choreographed with events through the outbox, with no saga orchestrator; each long-running workflow, such as erasure, account deletion or media processing, keeps its state in the service that owns it. Service-to-service calls carry the caller's identity: a service exchanges the incoming token for one scoped to the target service (Keycloak token exchange), background jobs use client-credentials tokens, and there is no mTLS mesh in phase one. **Added alongside the app layer:** observability backends and SLOs, load and security testing, data retention, multi-repo local development and AWS cost controls; canary releases come later and there are no feature flags. Cross-region disaster recovery is out of scope.
 
 ## GitHub repositories and Actions
 
@@ -443,23 +449,7 @@ This plan reuses the framework-neutral skill layers from the Micronaut plan unch
 
 The Spring Boot implementation is phase 9 in Implementation phases (https://claude.ai/artifact/NWk7UV4YhP9nVa3eP5xp6S), started after the Micronaut release; the Pulsar-to-Pinot pipeline is the newest part and is spiked first.
 
-1.  **Foundations:** `platform-gradle` with convention plugins and catalog, `spring` and `data` skill plugins, service template, Compose with MongoDB, Pulsar standalone, Pinot quick-start and Keycloak; native spike on Pulsar client, MongoDB driver and Spring AI MCP; CDC spike from MongoDB through Pulsar to a Pinot upsert table.
-
-2.  **Auth end to end:** Keycloak realm, Spring BFF, SPA login, one protected service.
-
-3.  **Second service and events:** outbox, Debezium outbox router, `Key_Shared` consumers, schemas, contract tests.
-
-4.  **Reporting pipeline:** enrichment functions, Pinot schemas and upsert tables, reporting-service metric catalog and report UI.
-
-5.  **reporting-mcp:** Pinot READ principal, tools, negative tests.
-
-6.  **app-mcp:** token exchange, read tools, then write tools behind `mcp:app:write`.
-
-7.  **Kubernetes:** operators and Helm charts, overlays, persistence, NetworkPolicies, Argo CD.
-
-8.  **Hardening:** tracing across Pulsar, Playwright, load tests (JVM vs native, Pinot query latency), MCP security review.
-
-9.  **AWS (optional):** `infra-aws`, test account, EKS, managed or self-hosted data services, smoke test.
+Within phase 9 the order is: the Pulsar-to-Pinot and native spikes, then `spring-platform` build logic and starters, then the services in the phase 1–6 order (each slice done when its Playwright scenarios pass against Spring), then Kubernetes overlays and Argo CD apps for the Spring stack.
 
 | Risk                                                                      | Mitigation                                                                                        |
 |---------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|

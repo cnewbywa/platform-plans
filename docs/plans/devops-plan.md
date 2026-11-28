@@ -345,7 +345,7 @@ Because every repository is public, no secret ever enters a repository and outsi
 
 ## Observability, alerting and housekeeping
 
-All services and workers send metrics, logs and traces through OpenTelemetry to the Grafana open-source stack, the same locally and in AWS (proposed default, see open questions).
+All services and workers send metrics, logs and traces through OpenTelemetry to the Grafana open-source stack, the same locally and in AWS.
 
 | Signal     | Local                                                 | AWS                                                                  |
 |------------|-------------------------------------------------------|----------------------------------------------------------------------|

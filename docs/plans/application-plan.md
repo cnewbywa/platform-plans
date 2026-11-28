@@ -324,13 +324,13 @@ Access depends on relationships (follows, memberships, admin roles) rather than 
 
 - Services call OpenFGA for single checks (open a post) and for list queries (which groups can this user see); feed and list queries also filter by audience IDs in the database, so lists stay fast.
 
-- The OpenFGA model lives in its own repository with tests for every rule in this document; it is shared by both implementations.
+- The OpenFGA model lives in the contracts repo with tests for every rule in this document; it is shared by both implementations.
 
 - This adds one component to both architecture plans (OpenFGA with its own Postgres database), which is itself one more technology under test.
 
 ## Service decomposition and key events
 
-The placeholder services in the architecture plans (customer, order, catalog) are replaced by these domain services, each with its own database.
+Both architecture plans use these domain services, each with its own database.
 
 | \#  | Service              | Owns                                                                                                                                                                                                                                      | Main events published                                                                                                                                                                                      |
 |-----|----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

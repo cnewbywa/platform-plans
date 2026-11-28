@@ -36,15 +36,15 @@ system architecture · clients, services, data stores
 
 The two MCP servers (highlighted) are the only agent entry points: app-mcp goes through the gateway like the BFF, while reporting-mcp reads ClickHouse with a read-only user.
 
-| Component                                                | Role                                                                                     | Talks to                               |
-|----------------------------------------------------------|------------------------------------------------------------------------------------------|----------------------------------------|
-| bff-service                                              | OIDC login for the SPA, HttpOnly session cookie, proxies `/api/**` with the access token | Keycloak, gateway                      |
-| Edge gateway                                             | Kubernetes Gateway API (Envoy Gateway): routing, TLS, rate limits                        | All services                           |
-| Domain services (placeholders: customer, order, catalog) | Business logic, own Postgres DB, publish events via outbox                               | Own DB, Kafka, other services via REST |
-| reporting-service                                        | Report APIs for the UI; the only UI path to ClickHouse                                   | ClickHouse                             |
-| app-mcp                                                  | MCP tools for agents, built only on application APIs                                     | Keycloak, gateway                      |
-| reporting-mcp                                            | Read-only MCP access to the curated reporting layer                                      | Keycloak, ClickHouse                   |
-| Keycloak                                                 | OAuth2/OIDC authorization server, token exchange (RFC 8693)                              | All of the above                       |
+| Component                                                                                                            | Role                                                                                     | Talks to                               |
+|----------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|----------------------------------------|
+| bff-service                                                                                                          | OIDC login for the SPA, HttpOnly session cookie, proxies `/api/**` with the access token | Keycloak, gateway                      |
+| Edge gateway                                                                                                         | Kubernetes Gateway API (Envoy Gateway): routing, TLS, rate limits                        | All services                           |
+| Domain services (account, space, post, messaging, media, search, notification, moderation; see the Application plan) | Business logic, own Postgres DB, publish events via outbox                               | Own DB, Kafka, other services via REST |
+| reporting-service                                                                                                    | Report APIs for the UI; the only UI path to ClickHouse                                   | ClickHouse                             |
+| app-mcp                                                                                                              | MCP tools for agents, built only on application APIs                                     | Keycloak, gateway                      |
+| reporting-mcp                                                                                                        | Read-only MCP access to the curated reporting layer                                      | Keycloak, ClickHouse                   |
+| Keycloak                                                                                                             | OAuth2/OIDC authorization server, token exchange (RFC 8693)                              | All of the above                       |
 
 **Service rules**
 
@@ -86,7 +86,7 @@ Services are written in plain blocking Java running on virtual threads, not in r
 
 - Constructor injection, compile-time DI, Micronaut Serde (`@Serdeable`) rather than Jackson Databind, JSpecify nullability.
 
-- Feature-based packages (`order/`, `customer/`), each with controller, service, repository and DTOs.
+- Feature-based packages (`post/`, `feed/`), each with controller, service, repository and DTOs.
 
 - Errors as RFC 9457 Problem Details.
 
@@ -220,7 +220,7 @@ CDC failures are usually silent, so the reporting data in ClickHouse is checked 
 |--------------------------------------------------------------------------------------------------------------------------------------------------|------------|--------------------------------------------------|
 | Pipeline health: Debezium status and lag, replication-slot lag, Kafka consumer lag of the ClickHouse sink, DLQ counts                            | Continuous | Stopped or slow components                       |
 | End-to-end freshness: each service writes a heartbeat row every 30 s (Debezium heartbeat); a check compares its timestamp in ClickHouse with now | Continuous | Stuck pipeline even when components look healthy |
-| Counts and key totals per table and time bucket (e.g. orders by day and status, revenue by day)                                                  | Hourly     | Missing or duplicated data, most bugs            |
+| Counts and key totals per table and time bucket (e.g. posts by day and audience, reactions by day)                                               | Hourly     | Missing or duplicated data, most bugs            |
 | Bucketed checksums: hash of `id + version` per key range on both sides, drill down to keys when a bucket differs                                 | Daily      | Individual missing, stale or undeleted rows      |
 
 - **Watermark:** only rows last changed before now minus a safety margin are compared, so in-flight changes cause no false alarms. Deleted rows (`is_deleted`) and the source version are part of the comparison.
@@ -276,7 +276,7 @@ Two standalone Micronaut services built on Micronaut's MCP module (based on the 
 
 - Per-user rate limits, an audit log of each tool call (user, tool, argument hash, trace ID), response size caps and pagination.
 
-**app-mcp tools.** Task-oriented, not one per endpoint (`find_customer`, `get_order_status`, `create_order_draft`, `cancel_order`). Inputs are records with generated JSON Schema. Read tools carry `readOnlyHint`; mutating tools carry `destructiveHint`, take an idempotency key, and may require human confirmation.
+**app-mcp tools.** Task-oriented, not one per endpoint (`list_my_groups`, `get_group_feed`, `create_post`, `search_posts`). Inputs are records with generated JSON Schema. Read tools carry `readOnlyHint`; mutating tools carry `destructiveHint`, take an idempotency key, and may require human confirmation.
 
 **reporting-mcp read-only layers**
 
@@ -288,7 +288,7 @@ Two standalone Micronaut services built on Micronaut's MCP module (based on the 
 
 4.  Application check: one `SELECT`/`WITH … SELECT` statement, parameterized values, results truncated with a flag.
 
-Tools: `list_tables`, `describe_table`, `run_select`, `explain_query`, plus curated report tools (`revenue_by_period`, `top_customers`). A required negative-test suite proves ClickHouse rejects `INSERT`, `ALTER`, `SET readonly=0`, table functions, multiple statements and raw-table access. ClickHouse's official `mcp-clickhouse` (Python, read-only by default) is the fallback.
+Tools: `list_tables`, `describe_table`, `run_select`, `explain_query`, plus curated report tools (`top_posts_by_period`, `engagement_by_day`). A required negative-test suite proves ClickHouse rejects `INSERT`, `ALTER`, `SET readonly=0`, table functions, multiple statements and raw-table access. ClickHouse's official `mcp-clickhouse` (Python, read-only by default) is the fallback.
 
 ## Frontend
 
@@ -310,9 +310,9 @@ The same stack runs in Docker Compose for daily work and on a local kind or k3d 
 
 **Docker Compose**
 
-- Services: Keycloak (realm import), one Postgres with a database per service, ClickHouse, Kafka (KRaft), Kafka Connect (Debezium + ClickHouse sink), Apicurio, every microservice, bff, both MCP servers, web (nginx).
+- Services: Keycloak (realm import), one Postgres with a database per service, ClickHouse, Kafka (KRaft), Kafka Connect (Debezium + ClickHouse sink), Apicurio, Valkey, OpenFGA, MinIO, ClamAV, OpenSearch, Mailpit, every microservice, the Go media workers, bff, both MCP servers, web (nginx).
 
-- Bind mounts to `./.data/{postgres,clickhouse,kafka,keycloak}` (gitignored), so data survives `docker compose down`.
+- Bind mounts to `./.data/{postgres,clickhouse,kafka,keycloak,minio,opensearch}` (gitignored), so data survives `docker compose down`.
 
 - Init containers: connector registration, ClickHouse users, profiles and grants.
 
@@ -322,9 +322,9 @@ The same stack runs in Docker Compose for daily work and on a local kind or k3d 
 
 - kind/k3d with `extraMounts` mapping `./.data` into the node; hostPath or local-path PersistentVolumes.
 
-- Operators: CloudNativePG (one cluster per service), Strimzi (Kafka, `KafkaConnector`, `KafkaTopic`, `KafkaUser`), Altinity ClickHouse operator (`mcp_reader` declared in the spec), Keycloak operator.
+- Operators: CloudNativePG (one cluster per service), Strimzi (Kafka, `KafkaConnector`, `KafkaTopic`, `KafkaUser`), Altinity ClickHouse operator (`mcp_reader` declared in the spec), Keycloak operator, OpenFGA Helm chart (PostgreSQL store), MinIO operator, OpenSearch operator; Valkey, ClamAV, Mailpit and the Go media workers run as plain workloads.
 
-- Kustomize `base/<service>` with overlays `local`, `dev`, `prod`; Gateway API routes `/`, `/api`, `/mcp/app`, `/mcp/reporting`.
+- Kustomize `base/<service>` with overlays `local`, `aws-test`, `aws-prod`; Gateway API routes `/`, `/api`, `/mcp/app`, `/mcp/reporting`.
 
 - Probes on Micronaut health endpoints, resource limits, HPA, sealed-secrets or External Secrets.
 
@@ -338,19 +338,25 @@ AWS is a target overlay, not a different architecture: application code stays cl
 
 **Current operating mode:** for now the main running environment is local (Docker Compose in WSL2, kind for Kubernetes testing). The AWS setup below is the full target; what actually runs on AWS follows the free-tier operating mode in the [DevOps Plan](https://claude.ai/artifact/UX1kgU6VfGGg1rKrYZarZj): an on-demand test environment on a single instance, created only when needed, and prod kept as code until a budget is set aside.
 
-| Concern         | Local                       | AWS                                                                                                                           |
-|-----------------|-----------------------------|-------------------------------------------------------------------------------------------------------------------------------|
-| Kubernetes      | kind / k3d                  | EKS with Karpenter; Graviton (arm64) nodes where possible                                                                     |
-| Ingress         | Envoy Gateway (Gateway API) | Envoy Gateway behind an NLB, same Gateway API config                                                                          |
-| PostgreSQL      | CloudNativePG               | Amazon RDS for PostgreSQL with `rds.logical_replication=1`; separate databases in dev, separate instances per service in prod |
-| Kafka           | Strimzi                     | Amazon MSK with IAM auth; Kafka Connect (Debezium, ClickHouse sink) stays on EKS via Strimzi                                  |
-| Schema registry | Apicurio                    | Apicurio on EKS                                                                                                               |
-| ClickHouse      | Altinity operator           | ClickHouse Cloud on AWS over PrivateLink, or Altinity operator on EKS with gp3 volumes                                        |
-| Keycloak        | Keycloak operator           | Keycloak operator on EKS, database on RDS                                                                                     |
-| Secrets         | sealed-secrets              | AWS Secrets Manager + External Secrets Operator; EKS Pod Identity for IAM                                                     |
-| Images          | GHCR                        | GHCR, mirrored to ECR for in-VPC pulls                                                                                        |
-| Persistence     | `./.data` hostPath          | EBS CSI (gp3) volumes and managed-service storage                                                                             |
-| Observability   | Prometheus, Grafana         | OpenTelemetry Collector to Amazon Managed Prometheus and Grafana, logs to CloudWatch                                          |
+| Concern          | Local                                      | AWS                                                                                                                                             |
+|------------------|--------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| Kubernetes       | kind / k3d                                 | EKS with Karpenter; Graviton (arm64) nodes where possible                                                                                       |
+| Ingress          | Envoy Gateway (Gateway API)                | Envoy Gateway behind an ALB (see Load balancing), same Gateway API config                                                                       |
+| PostgreSQL       | CloudNativePG                              | Amazon RDS for PostgreSQL with `rds.logical_replication=1`; separate instances per service in aws-prod (aws-test runs CloudNativePG in-cluster) |
+| Kafka            | Strimzi                                    | Amazon MSK with IAM auth; Kafka Connect (Debezium, ClickHouse sink) stays on EKS via Strimzi                                                    |
+| Schema registry  | Apicurio                                   | Apicurio on EKS                                                                                                                                 |
+| ClickHouse       | Altinity operator                          | ClickHouse Cloud on AWS over PrivateLink, or Altinity operator on EKS with gp3 volumes                                                          |
+| Keycloak         | Keycloak operator                          | Keycloak operator on EKS, database on RDS                                                                                                       |
+| Secrets          | sealed-secrets                             | AWS Secrets Manager + External Secrets Operator; EKS Pod Identity for IAM                                                                       |
+| Images           | GHCR                                       | GHCR, mirrored to ECR for in-VPC pulls                                                                                                          |
+| Persistence      | `./.data` hostPath                         | EBS CSI (gp3) volumes and managed-service storage                                                                                               |
+| Observability    | Prometheus, Grafana                        | Same self-hosted Grafana stack (Prometheus or Mimir, Loki, Tempo) on EKS with S3 storage                                                        |
+| Cache            | Valkey                                     | Amazon ElastiCache for Valkey                                                                                                                   |
+| Authorization    | OpenFGA (Helm chart, PostgreSQL store)     | OpenFGA on EKS, store on RDS                                                                                                                    |
+| Media storage    | MinIO                                      | S3 with CloudFront for signed media links                                                                                                       |
+| Search           | OpenSearch operator (single node locally)  | OpenSearch operator on EKS, or Amazon OpenSearch Service                                                                                        |
+| Media processing | Go media workers and ClamAV as Deployments | Same on EKS, Graviton nodes                                                                                                                     |
+| Mail             | Mailpit                                    | Mailpit until email sending arrives in a later phase                                                                                            |
 
 - **Accounts and network:** AWS Organizations with separate test and prod accounts, all in one EU region (default eu-north-1, Stockholm); a VPC across three AZs, private subnets for nodes and data, VPC endpoints for ECR, S3, STS and Secrets Manager.
 
@@ -362,9 +368,9 @@ AWS is a target overlay, not a different architecture: application code stays cl
 
 - **CDC on managed Postgres:** confirm replication-slot behaviour on RDS failover and set slot WAL limits before relying on CDC in prod.
 
-- **Cost:** a dev environment can run Postgres, Kafka and ClickHouse in-cluster (as locally) to avoid managed-service baseline costs.
+- **Cost:** aws-test runs every data service in-cluster (as locally) to avoid managed-service baseline costs.
 
-- **Delivery:** an optional phase 9 after Kubernetes hardening: `infra-aws` repo, dev account, EKS, overlays, smoke test.
+- **Delivery:** aws-test arrives in phase 7 of [Implementation phases](https://claude.ai/artifact/NWk7UV4YhP9nVa3eP5xp6S), as one EC2 instance with k3s created from `infra-aws`; aws-prod (EKS and managed services, as in this table) stays defined as code only.
 
 ## Load balancing, high availability and shared cache
 
@@ -384,7 +390,7 @@ In AWS every tier runs as multiple instances behind a load balancer, the service
 
 - Shared rate-limit counters and idempotency keys for the MCP servers and APIs.
 
-- Read-through caching of slow-changing data (reference data, catalog lookups) via `micronaut-cache` with the Redis/Lettuce module; short TTLs, and entries evicted by domain events from Kafka so all instances stay consistent.
+- Read-through caching of slow-changing data (reference data, group and profile lookups) via `micronaut-cache` with the Redis/Lettuce module; short TTLs, and entries evicted by domain events from Kafka so all instances stay consistent.
 
 - The cache is never the source of truth; services work, more slowly, if Valkey is unavailable.
 
@@ -406,7 +412,7 @@ All AWS resources run in one EU region (default `eu-north-1`, Stockholm), and pe
 
 - **Minimize copies:** domain events carry IDs, not personal data, where possible; ClickHouse reporting views exclude or pseudonymize personal fields (stable hashed IDs instead of names and emails); logs and traces contain no personal data (enforced by a log-masking filter in `platform-starter-core`).
 
-- **Erasure workflow:** an admin-only `POST /privacy/erasure-requests` in a small `privacy-service` publishes `subject-erasure-requested` on Kafka. Each service deletes or anonymizes that person's data and answers with `subject-erased`; the request is complete when every registered service has answered, with an alert well before the one-month GDPR deadline.
+- **Erasure workflow:** `account-service` owns it. A user's own account deletion (after the 14-day grace period) or an admin request publishes `subject-erasure-requested` on Kafka. Each service deletes or anonymizes that person's data and answers with `subject-erased`; the request is complete when every registered service has answered, with an alert well before the one-month GDPR deadline.
 
 - **Propagation:** CDC carries the deletes to ClickHouse, where `raw_*` tables are physically purged (lightweight `DELETE` or `OPTIMIZE … FINAL` with `is_deleted`); CDC topics use short retention (7 days); Valkey keys for the person are evicted; Keycloak deletes the user account.
 
@@ -441,7 +447,7 @@ These conventions apply to every service, event, API and UI screen.
 
 **Rolling deployments.** Because at least two instances run during every rollout, schema changes follow expand-then-contract, APIs and events keep the previous version until all consumers move, and scheduled jobs run as Kubernetes CronJobs or behind a distributed lock.
 
-**Decided during app planning:** authorization model and tenancy, cross-service workflows (sagas), and service-to-service authentication. **Added alongside the app layer:** observability backends and SLOs, progressive delivery, feature flags, load and security testing, data retention, multi-repo local development and AWS cost controls. Cross-region disaster recovery is out of scope.
+**Decided during app planning:** authorization uses OpenFGA relationships, and organizations and groups are spaces in `space-service` (see the Application plan). Cross-service workflows are choreographed with events through the outbox, with no saga orchestrator; each long-running workflow, such as erasure, account deletion or media processing, keeps its state in the service that owns it. Service-to-service calls carry the caller's identity: a service exchanges the incoming token for one scoped to the target service (Keycloak token exchange), background jobs use client-credentials tokens, and there is no mTLS mesh in phase one. **Added alongside the app layer:** observability backends and SLOs, load and security testing, data retention, multi-repo local development and AWS cost controls; canary releases come later and there are no feature flags. Cross-region disaster recovery is out of scope.
 
 ## GitHub repositories and Actions
 
@@ -524,7 +530,7 @@ Skills are layered by composition: generic coding, then language, then framework
 
 **Service overrides**
 
-- A service may override a shared rule with a uniquely named local skill (e.g. `order-service-overrides`) that names the exact shared skill and rule, the replacement, the scope and the reason.
+- A service may override a shared rule with a uniquely named local skill (e.g. `post-service-overrides`) that names the exact shared skill and rule, the replacement, the scope and the reason.
 
 - Overrides are also listed in the repo's `CLAUDE.md`, which is always loaded, and each links an ADR.
 
@@ -536,7 +542,7 @@ Skills are layered by composition: generic coding, then language, then framework
 
 ## Phased delivery and risks
 
-Delivery runs in eight phases, each ending with working, tested software; native builds and skills exist from phase 1.
+Delivery follows [Implementation phases](https://claude.ai/artifact/NWk7UV4YhP9nVa3eP5xp6S): phase 0 sets up the tooling and a minimal platform parent, and phases 1–8 build this implementation, each ending with working, tested software; native builds and skills exist from phase 0.
 
 Phases for the whole project, both implementations included, are in [Implementation phases](https://claude.ai/artifact/NWk7UV4YhP9nVa3eP5xp6S). The Micronaut implementation is built in phases 1–8 and released before the Spring Boot work starts.
 
