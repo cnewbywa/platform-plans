@@ -1,0 +1,393 @@
+# DevOps Plan: Build, Quality, Delivery and Local Automation
+
+Nov 23, 2026 · @Chris
+
+## Principles
+
+This plan covers how both implementations (Micronaut and Spring Boot) and the shared repos are built, checked, delivered and run; the architecture plans and the application plan link here for DevOps.
+
+- **Automate everything, locally too.** One setup command, one command to start the stack, one command for reviews; no manual steps in any runbook that a script could do.
+
+- **Build once, run everywhere.** CI builds each image once; the same signed image runs locally, in the AWS test environment and in prod.
+
+- **Same pattern for every service.** Shared Dockerfile templates, reusable workflows and task includes, so adding a service needs no new pipeline work.
+
+- **Public by default.** Repositories and packages are public; nothing secret ever enters a repository.
+
+- **Quality gates block, AI advises.** Tests and the SonarQube Cloud quality gate decide whether code can merge; AI reviews add comments a human decides on.
+
+- **Easy to use or it will not be used.** Every tool is one short command with sensible defaults.
+
+## Delivery flow
+
+Every change follows the same path from the laptop to production, with automated gates at each step and AI review as an optional or advisory step (dashed).
+
+![delivery flow · local, pull request, delivery](images/devops-plan/media/image1.png)
+
+delivery flow · local, pull request, delivery
+
+Only the required checks and the human approvals block; images are built once after merge and the same digests move from the test environment to prod.
+
+## Repositories and GitHub account
+
+All code lives in ten public repositories under a personal GitHub account: one monorepo per implementation and eight shared repos.
+
+| Repo                 | Contents                                                                                                                                                                                    |
+|----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `micronaut-platform` | Monorepo: `platform/` (Maven parents, BOM, starters), `services/<name>/` for all 12 services, `data-platform/` (ClickHouse reporting layer), service generator                              |
+| `spring-platform`    | Monorepo: `build-logic/` (Gradle convention plugins, catalog), `platform/` (starters), `services/<name>/` for all 12 services, `data-platform/` (Pinot, Pulsar policies), service generator |
+| `frontend`           | React app and `web-common`, with component tests                                                                                                                                            |
+| `media-workers`      | Go media processing workers                                                                                                                                                                 |
+| `contracts`          | OpenAPI and AsyncAPI specs, OpenFGA model, generated clients and types                                                                                                                      |
+| `system-tests`       | End-to-end tests (Playwright), performance tests (k6), production checks; run against either implementation                                                                                 |
+| `deploy`             | Compose files, Kustomize, operator CRs, Keycloak realm; one folder per implementation                                                                                                       |
+| `infra-aws`          | Terraform / OpenTofu                                                                                                                                                                        |
+| `ai-skills`          | Claude Code plugin marketplace (skills, review agents)                                                                                                                                      |
+| `.github`            | Reusable workflows, issue and PR templates, the project landing page, the ruleset script                                                                                                    |
+
+- **Finding things:** the README of `.github` is the landing page, states that this is a technology test project, and links both implementations; it and the main repos are pinned on the account profile.
+
+- **Grouping:** topics (`micronaut`, `spring-boot`, `shared`, `go`) and custom properties (`implementation = micronaut | spring | shared`, `type = services | library | infra`), which rulesets also use.
+
+- **Planning:** one GitHub Project board collects issues and PRs from all repos, with board, table and roadmap views by phase.
+
+- **Inside a monorepo:** each service has its own folder, tests, Dockerfile, image, version and CODEOWNERS entry; CI builds only what a change touches.
+
+- **Licence:** Apache 2.0 in every repo, plus `SECURITY.md` and private vulnerability reporting.
+
+## Local environment: Windows + WSL2
+
+Development runs in Ubuntu 26.04 LTS on WSL2 on a 32 GB Windows machine; one implementation's full stack needs about 14–20 GB, so WSL2 gets more memory than its default and only one implementation runs at a time.
+
+**Windows: `%UserProfile%\.wslconfig`**
+
+    [wsl2]
+    memory=24GB
+    swap=8GB
+    networkingMode=mirrored
+
+    [experimental]
+    autoMemoryReclaim=gradual
+
+**Ubuntu: `/etc/wsl.conf` and kernel settings**
+
+    [boot]
+    systemd=true
+
+    # /etc/sysctl.d/99-dev.conf
+    vm.max_map_count=262144 # required by OpenSearch
+    fs.inotify.max_user_watches=524288 # Vite, Tilt, IDE file watchers
+
+- **Docker Desktop with the WSL2 backend**: installed on the Windows host (Docker 29.9) with Ubuntu integration on; its engine runs in the same WSL2 VM, so the .wslconfig memory limit covers it. Docker Engine inside Ubuntu is the fallback.
+
+- **Everything on the Linux filesystem:** repos and `./.data` under `~/`, never under `/mnt/c`; IntelliJ and VS Code run in WSL mode.
+
+- **Hostnames:** mirrored networking plus `*.localtest.me` names (`app.localtest.me`, `auth.localtest.me`) so Keycloak redirects work the same from the Windows browser and from containers.
+
+- **Memory savers:** Compose profiles start only what is needed; OpenSearch single node with a 512 MB heap; a stub virus scanner instead of ClamAV; capped JVM heaps; CI-built images pulled instead of built.
+
+- **Native images** are built in CI, locally only occasionally and one at a time.
+
+- **Known issues** in the troubleshooting runbook: clock drift after sleep (`sudo hwclock -s` fixes JWT errors), growing virtual disk (compact occasionally, keep 100 GB free).
+
+- **GPU (phase two):** an NVIDIA GPU can be used from WSL2 through CUDA for the local assistant model.
+
+The setup command checks these settings and prints exactly what to change if something is missing.
+
+## Local automation: task commands
+
+Every local action is a short `task` command (Taskfile), shared through an include from the `.github` repo, so all repos offer the same commands.
+
+| Command                      | What it does                                                                                                                                                                                                                                                                                                                                           |
+|------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `task setup`                 | Checks WSL2 settings, verifies the preinstalled Java 25, Node 26 LTS, Go 1.27 and Docker, installs what is missing (Liberica NIK 25, pnpm, Task, lefthook, kind, Tilt, Claude Code), checks that gh is authenticated and an SSH key is registered with GitHub (git uses SSH), signs in to Claude Code once, installs Git hooks, clones the other repos |
+| `task up`                    | Starts the chosen implementation (`IMPL=micronaut` or `spring`) with Compose: pulls CI-built images for everything, runs migrations, seeds demo data                                                                                                                                                                                                   |
+| `task up -- core`            | Starts only a profile (`core`, `reporting`, `mcp`, `search`, `observability`)                                                                                                                                                                                                                                                                          |
+| `task dev -- post-service`   | Builds and runs one service from source with hot reload; everything else uses pulled images                                                                                                                                                                                                                                                            |
+| `task down` / `task reset`   | Stops the stack / wipes `./.data` and reseeds                                                                                                                                                                                                                                                                                                          |
+| `task test`                  | Unit and integration tests for what changed                                                                                                                                                                                                                                                                                                            |
+| `task review`                | On-demand AI review of the current branch (see AI code review)                                                                                                                                                                                                                                                                                         |
+| `task k8s:up`                | The same stack on a local kind cluster through Tilt, for Kubernetes testing                                                                                                                                                                                                                                                                            |
+| `task new:service -- <name>` | Generates a new service from the monorepo's generator                                                                                                                                                                                                                                                                                                  |
+| `task logs`, `task open`     | Follows logs; opens the app, Grafana, Keycloak and the API docs in the browser                                                                                                                                                                                                                                                                         |
+
+- Defaults need no arguments; `task --list` shows every command with a one-line description.
+
+- The same commands are available as IDE tasks in IntelliJ and VS Code.
+
+- CI calls the same `task` targets, so local runs and CI behave the same.
+
+## Code quality checks
+
+Checks run at three points: fast Git hooks locally, required checks on every pull request, and slower checks nightly.
+
+**Git hooks (lefthook, seconds)**
+
+- Formatting: Spotless (Java), Prettier (TypeScript), gofmt (Go).
+
+- Commit messages follow Conventional Commits.
+
+- gitleaks blocks secrets before they reach a public repo.
+
+**Pull request (required to merge)**
+
+| Area                           | Checks                                                                                                                          |
+|--------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| Java                           | Error Prone with NullAway, ArchUnit rules, JaCoCo coverage, banned dependencies (Lombok, Reactor in services, Jackson Databind) |
+| Go                             | `golangci-lint`, `go vet`, `govulncheck`                                                                                        |
+| Frontend                       | ESLint, TypeScript strict type-check, `knip`, axe accessibility checks, bundle-size limit                                       |
+| All code                       | SonarQube Cloud quality gate (coverage on new code, duplication, maintainability, security hotspots), CodeQL                    |
+| Build and infrastructure files | `hadolint`, `actionlint`, `kubeconform`, `kube-linter`, Checkov                                                                 |
+| Dependencies                   | GitHub dependency review, Trivy, licence check                                                                                  |
+| Tests                          | Unit, Testcontainers integration and contract tests for the services a change touches                                           |
+
+**Nightly**
+
+- Mutation testing: PIT (Java) and Stryker (TypeScript).
+
+- Native-image builds and native tests for all services.
+
+- Full end-to-end Playwright suite and a kind-cluster smoke test.
+
+- OpenSSF Scorecard for every repo.
+
+The SonarQube quality gate and the tests are required status checks in the repository rulesets; nothing merges without them.
+
+## End-to-end and performance testing
+
+Whole user journeys and load are tested from a separate `system-tests` repo, because these tests cover the frontend and all services together and run against both implementations; component, unit, integration and contract tests stay in the repos they test.
+
+**End-to-end tests (Playwright, TypeScript)**
+
+- One suite for both implementations: the UI and API contracts are identical, so a variable picks the Micronaut or Spring Boot stack, and passing on both shows they behave the same.
+
+- Tests sign in as the seeded demo accounts for each role; a single test can drive two or three browser sessions to cover follow approvals, message requests, typing indicators, read receipts and presence.
+
+- MFA runs automatically: authenticator codes are generated in the test, and passkeys use Playwright's virtual authenticator (Chromium).
+
+- Each test creates its own data through the API and cleans up; no fixed waits; one retry in CI; unstable tests are tagged and quarantined until fixed.
+
+- Every run checks accessibility with axe at key steps, compares screenshots of key screens, and saves a trace, video and screenshots for failures.
+
+- Browsers: Chromium, Firefox and WebKit plus a mobile viewport; a subset of flows also runs in Finnish and Swedish.
+
+- Selectors use roles and stable `data-testid` attributes, so UI changes rarely break tests.
+
+| Area                        | Flows                                                                                                                                  |
+|-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
+| Accounts                    | Register, verify (email read from Mailpit), sign in, enable MFA, switch language, delete account, download data                        |
+| Posting                     | Post text and media to each audience, edit, remove, pin, react, reply, tags                                                            |
+| Visibility (negative tests) | Visitors, non-followers, non-members and blocked users cannot see restricted content in feeds, search, tags, direct links or analytics |
+| Social                      | Follow a public account, request to follow a private one and get approved, block                                                       |
+| Groups and organizations    | Join a public group, request to join a private one, accept an organization invite with required MFA, set an organization status        |
+| Messaging                   | Direct message, message request, group conversation, read receipts, typing, presence                                                   |
+| Moderation                  | Report, admin removal with reason, notifications to author and reporter                                                                |
+| Analytics and search        | Top-10 lists per period; search results respecting permissions                                                                         |
+
+**Performance tests (k6, TypeScript)**
+
+- Scenarios: feed reading, posting with media, search, messaging with many open real-time connections, and analytics queries.
+
+- Thresholds follow the service-level objectives (e.g. p95 read latency under 300 ms); a run fails when a threshold is missed.
+
+- Results go to the Grafana stack, so load and service metrics appear side by side; JVM and native images of both implementations are compared in the same dashboards.
+
+**When they run**
+
+| When                                       | What                                                                                                                                         |
+|--------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| Every pull request in an app repo          | The smoke set (about 10 critical flows): the PR's workflow checks out `system-tests` and runs it against a stack built with the PR's changes |
+| Every pull request in `system-tests`       | The changed tests against the latest images of both implementations                                                                          |
+| Nightly                                    | The full end-to-end suite for both implementations and all browsers, plus a short performance run                                            |
+| After a deploy to the AWS test environment | The smoke set                                                                                                                                |
+| On demand (`task perf`)                    | Full performance runs, locally or against the AWS test environment                                                                           |
+| Later, when prod exists                    | Read-only production checks every 15 minutes with a dedicated monitoring account                                                             |
+
+## AI code review
+
+A team of specialist reviewer agents, run by a coordinator, reviews changes on demand locally and automatically on pull requests; it advises, while tests and the quality gate decide.
+
+| Specialist                     | Looks at                                                                                                                       | Runs when the change touches              |
+|--------------------------------|--------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------|
+| Security                       | Auth and OpenFGA checks, input validation, secrets, leaks between audiences, injection                                         | Always                                    |
+| Architecture and project rules | Database per service, app-mcp never touching a database, layering, records not Lombok, events vs direct calls, non-negotiables | Always                                    |
+| Tests                          | Missing or weak tests, edge cases, whether tests assert behaviour                                                              | Always                                    |
+| Data and migrations            | Expand-then-contract, indexes, CDC and reporting lockstep, GDPR fields and erasure                                             | Migrations, entities or documents, events |
+| Concurrency and performance    | Virtual-thread pitfalls, pools, N+1 queries, caching, pagination                                                               | Java service code                         |
+| Frontend and accessibility     | React patterns, WCAG 2.2 AA, translations in all three languages                                                               | React or TypeScript code                  |
+| Infrastructure                 | Dockerfiles, workflows, Kubernetes manifests, Terraform                                                                        | Those files                               |
+
+- **Coordinator:** reads the diff, runs only the relevant specialists in parallel, merges their findings into one report sorted into must fix, should fix and nit, and removes duplicates.
+
+- **Verification:** each must-fix and should-fix finding is checked against the actual code before it is shown; findings that do not hold up are dropped.
+
+- **Rules:** all agents use the repo's `CLAUDE.md` and the layered skills, so they check the project's own rules. The agents ship in the `ai-skills` plugin, so every repo gets the same team.
+
+**Locally, on demand only**
+
+- `task review` from any repo, or a keyboard shortcut in the IDE; no arguments, no configuration after the one-time sign-in.
+
+- Reviews committed and uncommitted changes against the base branch; `--staged` or a path narrows it, `--quick` runs one general reviewer only.
+
+- Usually done in a minute or two; if nothing important is found, it says so in one line.
+
+- In the same session, "fix the must-fix items" makes the changes for review.
+
+**On pull requests, automatically**
+
+- The Claude Code GitHub Action runs the same team when a PR is marked ready for review and posts only must-fix and should-fix items as comments; `@claude` answers follow-up questions in the PR.
+
+- Advisory only: it is not a required check.
+
+- Runs only for PRs from branches in the project's own repos, never from forks (the API key must not reach outside code); a maintainer can trigger it for a fork with a label.
+
+- Skips Renovate and Dependabot PRs.
+
+## Build artifacts and container images
+
+Everything CI builds is stored in GitHub Packages and built from a few shared Dockerfile templates, so the same signed image runs locally, in the test environment and in prod.
+
+| Artifact                                                                       | Where                                 | Notes                                                                        |
+|--------------------------------------------------------------------------------|---------------------------------------|------------------------------------------------------------------------------|
+| Service images (JVM and native), Go media workers, BFF, MCP servers, frontend  | GitHub Container Registry (`ghcr.io`) | Tagged with commit SHA and release version; deployments pin the image digest |
+| Kustomize bundles, OpenFGA model, reporting schemas                            | `ghcr.io` as OCI artifacts            | Versioned like images                                                        |
+| SBOMs, build provenance, signatures                                            | Attached to images in `ghcr.io`       | GitHub artifact attestations plus keyless cosign signing                     |
+| Shared Java libraries (Maven parents and starters, Gradle plugins and catalog) | GitHub Packages Maven registry        | Needs a token even for public packages                                       |
+| `web-common` and shared TypeScript packages                                    | GitHub Packages npm registry          | Needs a token                                                                |
+| Go shared modules                                                              | Git tags in the repo                  | No registry needed                                                           |
+| Test reports, coverage, Playwright traces                                      | GitHub Actions artifacts              | Kept 14 days                                                                 |
+
+**Dockerfile templates**
+
+- The platform ships four multi-stage templates: `java-jvm`, `java-native` (Liberica NIK builder), `go` and `nginx` (frontend); every service uses one.
+
+- Runtime images are distroless or minimal, run as non-root, with health checks and OCI labels.
+
+- Multi-architecture: JVM, Go and frontend images are built for amd64 and arm64 with `docker buildx`; native images are built on matching amd64 and arm64 runners and merged into one manifest.
+
+- Experiment: one Micronaut service is also built with Jib and one Spring Boot service with `bootBuildImage`; image size, build time, startup time, contents and vulnerabilities are compared in an ADR.
+
+**Versioning and clean-up**
+
+- Conventional Commits drive release-please in monorepo mode: each service gets its own version, changelog and tag (`post-service@1.4.0`).
+
+- A scheduled workflow deletes untagged image versions and keeps the last 20 tagged versions per service.
+
+- On AWS, an ECR pull-through cache with `ghcr.io` as upstream keeps images inside the EU region.
+
+## Environments and deployment
+
+The same images move through three environments, deployed by GitOps from the `deploy` repo; prod only ever runs images that already ran in the test environment.
+
+**For now the main running environment is local.** Day-to-day development, demos and end-to-end tests run on the local stack; the AWS test environment is started only occasionally, and prod stays a target defined as code.
+
+| Environment                        | Where                                                                                                                    | How it is updated                                                                                                       |
+|------------------------------------|--------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| Local                              | Docker Compose in WSL2; kind + Tilt for Kubernetes testing                                                               | `task up`, `task dev`, `task k8s:up`                                                                                    |
+| AWS test (`aws-test`), on demand   | One EC2 instance in the EU region running k3s with the same Kustomize overlays as kind; data services run in the cluster | `task aws:up` creates it from code and deploys the latest images; it destroys itself after 4 hours (or `task aws:down`) |
+| AWS prod (`aws-prod`), target only | The full setup from the architecture plans (EKS, managed databases, load balancer, CDN)                                  | Defined as code and checked in CI, but not deployed unless a budget is set aside; then the same promotion flow applies  |
+
+- **Pull-request checks in `deploy`:** a kind cluster is created in GitHub Actions, the changed overlay is applied and an end-to-end smoke test runs before merge.
+
+- **Database and schema migrations** run as Kubernetes Jobs (Argo CD sync hooks) before the new version rolls out, not at service start-up, so one failed migration stops the rollout instead of crash-looping pods; schema changes follow expand-then-contract. Locally `task up` runs the same migration containers.
+
+- **Rollouts:** Kubernetes rolling updates with readiness probes and PodDisruptionBudgets; canary releases with Argo Rollouts are a later option.
+
+- **Infrastructure:** `infra-aws` holds both the on-demand test setup and the full prod target. CI validates both on every PR (formatting, validation, Checkov, cost estimate with Infracost); `task aws:up` applies only the test setup through GitHub OIDC.
+
+- **No feature flags:** features ship when they are ready; unfinished work stays on branches.
+
+## Free-tier operating mode
+
+Everything runs on free plans unless that is impossible; the only paid item that cannot be avoided is short-lived AWS compute for the test environment, which is covered by AWS's new-account credits.
+
+| Need                                                        | Free option used                                                                                          | Notes                                                                                                                       |
+|-------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| Source code, CI minutes, packages, code scanning            | GitHub (public repos)                                                                                     | Actions on standard runners, Packages, CodeQL, secret scanning and Dependabot are free for public repos                     |
+| Quality gate                                                | SonarQube Cloud                                                                                           | Free for public repos                                                                                                       |
+| Dependency updates                                          | Renovate (GitHub app)                                                                                     | Free                                                                                                                        |
+| AI review on pull requests                                  | Claude Code GitHub Action with your Claude subscription token (`CLAUDE_CODE_OAUTH_TOKEN`)                 | Uses the subscription's limits instead of separate API billing; the token is tied to the subscription of whoever created it |
+| Observability                                               | Grafana stack self-hosted (local and in the on-demand cluster)                                            | No paid monitoring service                                                                                                  |
+| Alerts                                                      | Grafana's alert list; CI failures open a GitHub issue                                                     | Email alerts come in a later phase                                                                                          |
+| Emails from the app (Keycloak verification, password reset) | Mailpit locally and in the test environment (captures all mail in a web inbox)                            | No email is actually sent in phase one; real delivery comes in a later phase                                                |
+| DNS and TLS                                                 | `*.localtest.me` locally; `sslip.io`-style hostnames and Let's Encrypt certificates for the test instance | No domain purchase needed                                                                                                   |
+| AWS compute                                                 | New-account credits (USD 100, up to 200)                                                                  | Cover many hours of a single instance; the free plan ends after 6 months or when credits run out                            |
+
+**AWS guardrails**
+
+- AWS accounts opened after 15 July 2025 get credits instead of the old 12-month free tier, and the Free plan blocks some expensive services; the test setup is designed for that: no EKS control plane, no NAT gateway, no managed Kafka, OpenSearch, ElastiCache or Multi-AZ databases.
+
+- The test instance is created on demand and destroyed after 4 hours by a scheduled check, so nothing runs while unused.
+
+- AWS Budgets emails at USD 1, 10 and 25 of monthly spend, and an alert when credits fall below USD 20.
+
+- Infracost shows the estimated monthly cost of every infrastructure change on its pull request.
+
+Sources: [AWS Free Tier update](https://aws.amazon.com/about-aws/whats-new/2025/07/aws-free-tier-credits-month-free-plan), [AWS Free Tier terms](https://aws.amazon.com/free/terms), [Claude Code GitHub Actions](https://code.claude.com/docs/en/github-actions).
+
+## Security and public-repository rules
+
+Because every repository is public, no secret ever enters a repository and outside code never gets credentials.
+
+- **Secrets:** secret scanning with push protection and gitleaks hooks in every repo. AWS access only through GitHub OIDC, no stored keys. Runtime secrets in AWS Secrets Manager (External Secrets Operator); locally generated by `task setup` into an ignored `.env`. Demo passwords exist only in local and test seed data.
+
+- **Pull requests from forks:** workflows use `pull_request`, never `pull_request_target` with fork code; first-time contributors need approval before workflows run; `GITHUB_TOKEN` is read-only by default and widened per job only where needed.
+
+- **Runners:** GitHub-hosted only; no self-hosted runners on public repos.
+
+- **Supply chain:** dependencies pinned and updated by Renovate; Actions pinned to commit SHAs; images signed (cosign keyless) with SBOM and provenance attestations; Trivy scans block critical vulnerabilities.
+
+- **Cluster policies (Kyverno):** only signed images from the project's ghcr.io namespace, resource limits required, no privileged containers, non-root only.
+
+- **Repository rulesets:** signed commits, linear history, required status checks and one approval on default branches; CODEOWNERS per service folder. A personal account has no account-wide rulesets, so a script in the .github repo applies the same ruleset to every repo.
+
+- **Reporting vulnerabilities:** `SECURITY.md` and GitHub private vulnerability reporting in every repo.
+
+## Observability, alerting and housekeeping
+
+All services and workers send metrics, logs and traces through OpenTelemetry to the Grafana open-source stack, the same locally and in AWS (proposed default, see open questions).
+
+| Signal     | Local                                                 | AWS                                                                  |
+|------------|-------------------------------------------------------|----------------------------------------------------------------------|
+| Metrics    | Prometheus (all-in-one `grafana/otel-lgtm` container) | Prometheus or Mimir on EKS, or Amazon Managed Service for Prometheus |
+| Logs       | Loki                                                  | Loki on EKS with S3 storage                                          |
+| Traces     | Tempo                                                 | Tempo on EKS with S3 storage                                         |
+| Dashboards | Grafana                                               | Grafana (or Amazon Managed Grafana)                                  |
+
+- **Dashboards as code:** one standard service dashboard (requests, errors, latency, JVM or Go runtime, virtual threads), plus dashboards for CDC lag, reconciliation, the event stream and the reporting database, versioned in `deploy`.
+
+- **Service-level objectives:** API availability 99.5 %, p95 latency under 300 ms for reads, reporting data fresher than 60 seconds, message delivery under 2 seconds; starting values to tune.
+
+- **Alerts** go to Grafana's alert list, and CI failures open a GitHub issue; email alerts come later together with all other email sending; each alert links to its runbook.
+
+- **Runbooks** live in `deploy/runbooks/`: restore, CDC repair, replication slot, failed migration, WSL2 troubleshooting.
+
+**Housekeeping**
+
+- AWS resources tagged with `project`, `implementation`, `environment` and `service`; AWS Budgets emails at USD 1, 10 and 25 of monthly spend (see Free-tier operating mode).
+
+- Renovate groups updates weekly, auto-merges patch updates that pass all checks, and keeps platform versions aligned across both monorepos.
+
+- Old image versions, Actions artifacts and test-environment snapshots are cleaned up by scheduled workflows.
+
+- DORA metrics (deployment frequency, lead time, change failure rate, recovery time) come from GitHub and Argo CD data on a Grafana dashboard.
+
+## Open questions
+
+**Decided**
+
+- Free plans everywhere unless impossible; AWS only on demand within new-account credits.
+
+- No feature flags.
+
+- No email is sent in phase one; email alerts and app emails come in a later phase.
+
+- SonarQube Cloud.
+
+- Self-hosted Grafana stack for observability.
+
+**Still open**
+
+- Canary releases with Argo Rollouts come in a later phase.
+
+No open DevOps questions remain.
