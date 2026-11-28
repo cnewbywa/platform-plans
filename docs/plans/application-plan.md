@@ -509,7 +509,7 @@ A seed job fills a fresh environment with realistic sample content, so the app c
 
 - Idempotent: running it again does not duplicate data; a reset command clears and reseeds.
 
-- Includes sign-in details for a few demo accounts with different roles (regular user, group admin, organization admin, application admin).
+- Includes a few demo accounts with different roles (regular user, group admin, organization admin, application admin). Locally they use fixed, documented passwords. On aws-test their passwords and the application admin's MFA secret are generated fresh each time the environment is created and never committed (see the DevOps plan's secrets rules).
 
 ## UI structure
 

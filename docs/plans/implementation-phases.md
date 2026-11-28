@@ -144,7 +144,7 @@ The same stack runs on Kubernetes locally and on aws-test, deployed by GitOps.
 
 - Argo CD, migrations as sync-hook Jobs, Kyverno policies, the self-hosted Grafana stack.
 
-- `infra-aws`: aws-test as one EC2 instance with k3s, `task aws:up` / `aws:down` with the 4-hour TTL; aws-prod defined as code only. On aws-test, Keycloak self-registration stays off until email sending exists, and Mailpit is reachable only by port-forward.
+- `infra-aws`: aws-test as one EC2 instance with k3s, `task aws:up` / `aws:down` with the 4-hour TTL; aws-prod defined as code only. On aws-test, Keycloak self-registration stays off until email sending exists, and Mailpit is reachable only by port-forward. task aws:up generates fresh demo passwords and MFA secrets for each environment and hands them to the seed job and the smoke suite, which skips the register-and-verify flow there.
 
 **Done when:** a merged PR reaches aws-test through Argo CD and the smoke suite passes there.
 
