@@ -75,8 +75,11 @@ Development runs in Ubuntu 26.04 LTS on WSL2 on a 32 GB Windows machine; one imp
     systemd=true
 
     # /etc/sysctl.d/99-dev.conf
-    vm.max_map_count=262144 # required by OpenSearch
-    fs.inotify.max_user_watches=524288 # Vite, Tilt, IDE file watchers
+    # sysctl.d files allow comments only on their own lines
+    # required by OpenSearch
+    vm.max_map_count=262144
+    # Vite, Tilt and IDE file watchers
+    fs.inotify.max_user_watches=524288
 
 - **Docker Desktop with the WSL2 backend**: installed on the Windows host (Docker 29.9) with Ubuntu integration on; its engine runs in the same WSL2 VM, so the .wslconfig memory limit covers it. Docker Engine inside Ubuntu is the fallback.
 

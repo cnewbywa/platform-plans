@@ -239,14 +239,14 @@ CDC failures are usually silent, so the reporting data in ClickHouse is checked 
 
 Backups are configured in every environment as part of a complete setup, even if they are rarely exercised. Targets for prod: RPO 5 minutes for service databases, RTO 1 hour; the test environment uses shorter retention.
 
-| Component                       | Local (Compose)                                          | Kubernetes                                                                                                                  | AWS                                                                                                  | Retention (prod)                   |
-|---------------------------------|----------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------|------------------------------------|
-| PostgreSQL (services, Keycloak) | Nightly `pg_dump` container writing to `./.data/backups` | CloudNativePG `ScheduledBackup` + continuous WAL archiving to S3-compatible storage (MinIO locally); point-in-time recovery | RDS automated backups with PITR, plus AWS Backup plan copying snapshots to a separate backup account | 35 days PITR, 12 monthly snapshots |
-| ClickHouse                      | Not backed up (rebuildable)                              | `clickhouse-backup` (or native `BACKUP … TO S3`) nightly                                                                    | Same on EKS, or ClickHouse Cloud backups                                                             | 14 days                            |
-| Kafka                           | Not backed up                                            | Replication factor 3; topics, ACLs and connectors as Strimzi CRs in Git                                                     | MSK replication across 3 AZs; config in Terraform                                                    | Topic retention only               |
-| Debezium offsets and schemas    | —                                                        | Kafka internal topics; Apicurio storage backed up with its database                                                         | Same                                                                                                 | —                                  |
-| Configuration and secrets       | Git                                                      | Git (GitOps); sealed-secrets key exported to a secure store                                                                 | Secrets Manager versioning; Terraform state in versioned S3                                          | Indefinite                         |
-| Cluster resources and volumes   | —                                                        | Optional Velero for PVs and namespace resources                                                                             | Velero to S3, or AWS Backup for EBS                                                                  | 14 days                            |
+| Component                       | Local (Compose)                                          | Kubernetes                                                                                                                      | AWS                                                                                                  | Retention (prod)                   |
+|---------------------------------|----------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------|------------------------------------|
+| PostgreSQL (services, Keycloak) | Nightly `pg_dump` container writing to `./.data/backups` | CloudNativePG `ScheduledBackup` + continuous WAL archiving to S3-compatible storage (SeaweedFS locally); point-in-time recovery | RDS automated backups with PITR, plus AWS Backup plan copying snapshots to a separate backup account | 35 days PITR, 12 monthly snapshots |
+| ClickHouse                      | Not backed up (rebuildable)                              | `clickhouse-backup` (or native `BACKUP … TO S3`) nightly                                                                        | Same on EKS, or ClickHouse Cloud backups                                                             | 14 days                            |
+| Kafka                           | Not backed up                                            | Replication factor 3; topics, ACLs and connectors as Strimzi CRs in Git                                                         | MSK replication across 3 AZs; config in Terraform                                                    | Topic retention only               |
+| Debezium offsets and schemas    | —                                                        | Kafka internal topics; Apicurio storage backed up with its database                                                             | Same                                                                                                 | —                                  |
+| Configuration and secrets       | Git                                                      | Git (GitOps); sealed-secrets key exported to a secure store                                                                     | Secrets Manager versioning; Terraform state in versioned S3                                          | Indefinite                         |
+| Cluster resources and volumes   | —                                                        | Optional Velero for PVs and namespace resources                                                                                 | Velero to S3, or AWS Backup for EBS                                                                  | 14 days                            |
 
 - **Encryption and isolation:** backups encrypted with KMS keys; prod backups in a separate AWS account with an AWS Backup Vault Lock, so a compromised workload account cannot delete them.
 
@@ -310,9 +310,9 @@ The same stack runs in Docker Compose for daily work and on a local kind or k3d 
 
 **Docker Compose**
 
-- Services: Keycloak (realm import), one Postgres with a database per service, ClickHouse, Kafka (KRaft), Kafka Connect (Debezium + ClickHouse sink), Apicurio, Valkey, OpenFGA, MinIO, ClamAV, OpenSearch, Mailpit, every microservice, the Go media workers, bff, both MCP servers, web (nginx).
+- Services: Keycloak (realm import), one Postgres with a database per service, ClickHouse, Kafka (KRaft), Kafka Connect (Debezium + ClickHouse sink), Apicurio, Valkey, OpenFGA, SeaweedFS, ClamAV, OpenSearch, Mailpit, every microservice, the Go media workers, bff, both MCP servers, web (nginx).
 
-- Bind mounts to `./.data/{postgres,clickhouse,kafka,keycloak,minio,opensearch}` (gitignored), so data survives `docker compose down`.
+- Bind mounts to `./.data/{postgres,clickhouse,kafka,keycloak,seaweedfs,opensearch}` (gitignored), so data survives `docker compose down`.
 
 - Init containers: connector registration, ClickHouse users, profiles and grants.
 
@@ -322,7 +322,7 @@ The same stack runs in Docker Compose for daily work and on a local kind or k3d 
 
 - kind/k3d with `extraMounts` mapping `./.data` into the node; hostPath or local-path PersistentVolumes.
 
-- Operators: CloudNativePG (one cluster per service), Strimzi (Kafka, `KafkaConnector`, `KafkaTopic`, `KafkaUser`), Altinity ClickHouse operator (`mcp_reader` declared in the spec), Keycloak operator, OpenFGA Helm chart (PostgreSQL store), MinIO operator, OpenSearch operator; Valkey, ClamAV, Mailpit and the Go media workers run as plain workloads.
+- Operators: CloudNativePG (one cluster per service), Strimzi (Kafka, `KafkaConnector`, `KafkaTopic`, `KafkaUser`), Altinity ClickHouse operator (`mcp_reader` declared in the spec), Keycloak operator, OpenFGA Helm chart (PostgreSQL store), SeaweedFS Helm chart, OpenSearch operator; Valkey, ClamAV, Mailpit and the Go media workers run as plain workloads.
 
 - Kustomize `base/<service>` with overlays `local`, `aws-test`, `aws-prod`; Gateway API routes `/`, `/api`, `/mcp/app`, `/mcp/reporting`.
 
@@ -353,7 +353,7 @@ AWS is a target overlay, not a different architecture: application code stays cl
 | Observability    | Prometheus, Grafana                        | Same self-hosted Grafana stack (Prometheus or Mimir, Loki, Tempo) on EKS with S3 storage                                                        |
 | Cache            | Valkey                                     | Amazon ElastiCache for Valkey                                                                                                                   |
 | Authorization    | OpenFGA (Helm chart, PostgreSQL store)     | OpenFGA on EKS, store on RDS                                                                                                                    |
-| Media storage    | MinIO                                      | S3 with CloudFront for signed media links                                                                                                       |
+| Media storage    | SeaweedFS (S3 API)                         | S3 with CloudFront for signed media links                                                                                                       |
 | Search           | OpenSearch operator (single node locally)  | OpenSearch operator on EKS, or Amazon OpenSearch Service                                                                                        |
 | Media processing | Go media workers and ClamAV as Deployments | Same on EKS, Graviton nodes                                                                                                                     |
 | Mail             | Mailpit                                    | Mailpit until email sending arrives in a later phase                                                                                            |

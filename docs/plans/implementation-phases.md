@@ -24,7 +24,7 @@ Every phase ends with something that runs locally with `task up`, passes CI and 
 
 - **Risky things spiked early.** Native-image compatibility, OpenFGA, token exchange and (for Spring) the Pulsar-to-Pinot pipeline each get a spike in the phase before they are needed.
 
-- **Infrastructure arrives when a feature needs it.** Valkey comes with sessions, MinIO with media, OpenSearch with search, Debezium and ClickHouse with reporting, so the local stack grows one service at a time and stays inside the 24 GB WSL2 budget.
+- **Infrastructure arrives when a feature needs it.** Valkey comes with sessions, SeaweedFS with media, OpenSearch with search, Debezium and ClickHouse with reporting, so the local stack grows one service at a time and stays inside the 24 GB WSL2 budget.
 
 - **Free tier holds throughout.** aws-test is used on demand from phase 7; aws-prod stays code only.
 
@@ -88,7 +88,7 @@ The core product works: people post in their profile, groups and organizations, 
 
 Posts carry images and short videos, and people talk in direct messages.
 
-- media-service with MinIO, ClamAV and the Go workers (image resizing, video up to 2 minutes), whose messaging interface gets both a Kafka and a Pulsar adapter now, each tested against its broker; `media-uploaded` / `media-ready` / `media-failed` events.
+- media-service with SeaweedFS (S3 API; MinIO's open-source edition was archived in February 2026), after a short spike that checks the S3 features media, backups, the Pinot deep store and Pulsar offload need; ClamAV and the Go workers (image resizing, video up to 2 minutes), whose messaging interface gets both a Kafka and a Pulsar adapter now, each tested against its broker; `media-uploaded` / `media-ready` / `media-failed` events.
 
 - messaging-service: 1:1 and group conversations, read receipts, typing indicators over the BFF's real-time channel.
 
@@ -132,7 +132,7 @@ Agents can use the app and query reporting safely.
 
 - app-mcp: token-exchange prototype first, then read tools, then write tools behind `mcp:app:write`.
 
-- Implementation-neutral MCP tests in `system-tests` so phase 9 reuses them.
+- Implementation-neutral MCP tests in `system-tests` so phase 9 reuses them. Shared tests call only the app-mcp tools and the curated reporting tools (top_posts_by_period, engagement_by_day); free-form run_select tests stay in each implementation, because ClickHouse and Pinot SQL differ.
 
 **Done when:** Claude Code, connected to both servers, lists a user's groups, posts on their behalf and cannot write to ClickHouse.
 
