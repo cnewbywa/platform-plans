@@ -389,8 +389,6 @@ All services and workers send metrics, logs and traces through OpenTelemetry to 
 
 - Self-hosted Grafana stack for observability.
 
-**Still open**
-
 - Canary releases with Argo Rollouts come in a later phase.
 
 No open DevOps questions remain.
