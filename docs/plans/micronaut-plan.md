@@ -140,7 +140,7 @@ All Java services, including the BFF and both MCP servers, ship as GraalVM nativ
 
 - Micronaut Maven plugin + `native-maven-plugin` in the `native` profile of the parent; `docker-native` packaging.
 
-- Multi-stage Dockerfile: GraalVM builder, Alpaquita Linux (glibc) runtime, non-root.
+- Multi-stage Dockerfile: GraalVM builder, distroless cc (Debian 13, nonroot) runtime, non-root.
 
 - `-march=compatibility` for portable images; Quick Build (`-Ob`) for local iteration.
 
