@@ -266,7 +266,7 @@ Everything CI builds is stored in GitHub Packages and built from a few shared Do
 
 - The platform ships four multi-stage templates: `java-jvm`, `java-native` (Liberica NIK builder), `go` and `nginx` (frontend); every service uses one. They live in the .github repo next to the reusable workflows, because the shared repos (frontend, Go media workers) use them as well as the two monorepos.
 
-- Runtime images are distroless or minimal, run as non-root, with health checks and OCI labels.
+- Runtime images run as non-root, with health checks and OCI labels, on these pinned bases (by digest, updated by Renovate): `java-jvm` on distroless Java 25 (Debian 13), `java-native` on distroless `cc` (Debian 13), `go` on distroless `static` (CGO off), `nginx` on the official unprivileged nginx image. Build stages may use any image, such as the Liberica NIK builder, since they never ship; a native executable needs a runtime glibc at least as new as the builder's, which Debian 13 provides. The runtime's distro is independent of the developers' WSL2 Ubuntu.
 
 - Multi-architecture: JVM, Go and frontend images are built for amd64 and arm64 with `docker buildx`; native images are built on matching amd64 and arm64 runners and merged into one manifest.
 
