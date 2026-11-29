@@ -1,6 +1,6 @@
 # Architecture Plan: Micronaut / React Microservices Platform
 
-Nov 15, 2026 · @Chris
+Nov 15, 2026 · [@cnewbywa](https://github.com/cnewbywa)
 
 ## Overview
 

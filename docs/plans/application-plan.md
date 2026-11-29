@@ -1,6 +1,6 @@
 # Application Plan: Social and Team Posting App (working title)
 
-Nov 16, 2026 · @Chris
+Nov 16, 2026 · [@cnewbywa](https://github.com/cnewbywa)
 
 ## Purpose and README positioning
 

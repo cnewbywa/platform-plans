@@ -1,6 +1,6 @@
 # Architecture Plan: Spring Boot / MongoDB / Pinot Microservices Platform
 
-Nov 15, 2026 · @Chris
+Nov 15, 2026 · [@cnewbywa](https://github.com/cnewbywa)
 
 ## Overview
 

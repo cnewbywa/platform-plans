@@ -1,6 +1,6 @@
 # DevOps Plan: Build, Quality, Delivery and Local Automation
 
-Nov 23, 2026 · @Chris
+Nov 23, 2026 · [@cnewbywa](https://github.com/cnewbywa)
 
 ## Principles
 

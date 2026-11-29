@@ -1,6 +1,6 @@
 # Implementation phases
 
-Nov 28, 2026 · @Chris
+Nov 28, 2026 · [@cnewbywa](https://github.com/cnewbywa)
 
 The work splits into ten phases. Phase 0 sets up repositories and tooling. Phases 1–8 build the Micronaut implementation one vertical slice at a time, until it is complete, deployed and hardened. Phase 9 rebuilds the same 12 services on Spring Boot, reusing the frontend, Go media workers, contracts and system tests. Phase-two features come after both.
 
