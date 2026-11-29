@@ -57,7 +57,7 @@ All code lives in ten public repositories under a personal GitHub account: one m
 
 ## Local environment: Windows + WSL2
 
-Development runs in Ubuntu 26.04 LTS on WSL2 on a 32 GB Windows machine; one implementation's full stack needs about 14–20 GB, so WSL2 gets more memory than its default and only one implementation runs at a time.
+Development runs in an Ubuntu LTS release on WSL2: 24.04 on the main 32 GB Windows machine and 22.04 on the laptop, so everything must work on 22.04 or later (task setup refuses anything older; 22.04's standard support ends in April 2027, so the laptop should move to 24.04 before then); one implementation's full stack needs about 14–20 GB, so WSL2 gets more memory than its default and only one implementation runs at a time.
 
 **Windows: `%UserProfile%\.wslconfig`**
 
