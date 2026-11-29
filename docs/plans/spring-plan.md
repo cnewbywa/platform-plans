@@ -128,7 +128,7 @@ Gradle's equivalent of the shared Maven parent is a set of published convention 
 
 All Spring Boot services, including the BFF and both MCP servers, ship as native images built with Spring AOT and Liberica NIK 25.
 
-- Build with the GraalVM native build tools Gradle plugin (`nativeCompile`, `nativeTest`) or `bootBuildImage` with Paketo buildpacks.
+- Build with the GraalVM native build tools Gradle plugin (`nativeCompile`, `nativeTest`); images come from the shared `java-native` Dockerfile template, not `bootBuildImage` or Paketo buildpacks, whose Ubuntu bases would bypass the runtime-base rules.
 
 - Spring AOT processes the application at build time; custom reflection or resources need `RuntimeHintsRegistrar` classes, kept in the platform starters for shared code.
 
@@ -421,7 +421,7 @@ Code lives in public repositories under a personal GitHub account, in a hybrid l
 
 - `gradle-ci.yml`: `gradle/actions/setup-gradle` with build cache, unit tests, Testcontainers integration tests, ArchUnit, coverage gate.
 
-- `native-build.yml`: Liberica NIK setup, `nativeTest`, native image on amd64 and arm64 runners.
+- `native-build.yml`: Liberica NIK setup, `nativeTest`, native image on amd64 and arm64 runners, built in the shared java-native template (Debian 13 stage) and smoke-tested as the runtime container, on labeled PRs as well as main.
 
 - Container publishing, release-please, CodeQL, Renovate, rulesets and GitOps deploys work as in the Micronaut plan.
 

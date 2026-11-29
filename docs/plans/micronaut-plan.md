@@ -481,7 +481,7 @@ Code lives in public repositories under a personal GitHub account, in a hybrid l
 
 - `maven-ci.yml`: build, unit tests, Testcontainers integration tests, ArchUnit, coverage gate, skill-override lint.
 
-- `native-build.yml`: `graalvm/setup-graalvm`, native tests and image on a 16 GB runner; on main, labeled PRs and nightly.
+- `native-build.yml`: `graalvm/setup-graalvm`, native tests and image on a 16 GB runner, built in the java-native template's Debian 13 stage and smoke-tested as the runtime container; on main, labeled PRs and nightly.
 
 - `frontend-ci.yml`: pnpm, lint, type-check, Vitest, Playwright.
 
