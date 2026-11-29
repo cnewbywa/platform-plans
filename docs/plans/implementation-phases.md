@@ -38,13 +38,13 @@ An empty service template builds, tests and publishes from CI before any feature
 
 - `.github` reusable workflows, Taskfile commands, lefthook hooks, SonarQube Cloud quality gate, CodeQL, dependency review.
 
-- `task setup` for WSL2: `.wslconfig` (memory set to 75% of the machine's RAM), kernel settings, checks for the preinstalled Java 25, Node 26, Go 1.27 and Docker Desktop, SSH key and gh login; installs Liberica NIK 25, pnpm, Task, lefthook, kind, Tilt. It supports Ubuntu 22.04 or later (24.04 on the main machine, 22.04 on the laptop). The laptop uses the low-memory mode, `task dev -- <service> --stubs`, which works from phase 1.
+- `task setup` for WSL2: `.wslconfig` (memory set to 75% of the machine's RAM), kernel settings, checks for the preinstalled Java 25, Node 26, Go 1.27 and Docker Desktop, SSH key and gh login; installs Liberica NIK 25, pnpm, Task, lefthook, kind, Tilt, gcc and the zlib headers, jq, shellcheck, gitleaks, actionlint. It supports Ubuntu 22.04 or later (24.04 on the main machine, 22.04 on the laptop). The laptop uses the low-memory mode, `task dev -- <service> --stubs`, which works from phase 1.
 
 - A minimal Micronaut platform parent and BOM (Java 25, build plugins, native profile, quality checks) and the service template built on it, so the hello-world service can build a native image; the starters come in phase 1.
 
-- Shared Dockerfile templates (java-jvm, java-native, go, nginx) and publishing to ghcr.io, GitHub Packages Maven and npm.
+- Shared Dockerfile templates (java-jvm, java-native, go, nginx) in the .github repo, since the shared repos use them too, and publishing to ghcr.io, GitHub Packages Maven and npm.
 
-- `ai-skills` marketplace with layers 1–3 (core, java, typescript); `task review` with the reviewer subagents.
+- `ai-skills` marketplace with layers 1 and 2 (core, java, typescript); `task review` with the reviewer subagents.
 
 - `contracts` repo skeleton (OpenAPI, AsyncAPI, Avro) and `system-tests` repo with Playwright and k6 wired up.
 
