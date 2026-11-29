@@ -264,13 +264,13 @@ Everything CI builds is stored in GitHub Packages and built from a few shared Do
 
 **Dockerfile templates**
 
-- The platform ships four multi-stage templates: `java-jvm`, `java-native` (Liberica NIK builder), `go` and `nginx` (frontend); every service uses one. They live in the .github repo next to the reusable workflows, because the shared repos (frontend, Go media workers) use them as well as the two monorepos.
+- The platform ships four multi-stage templates: `java-jvm`, `java-native` (Liberica NIK in a Debian 13 build stage, see below), `go` and `nginx` (frontend); every service uses one. They live in the .github repo next to the reusable workflows, because the shared repos (frontend, Go media workers) use them as well as the two monorepos.
 
 - Runtime images run as non-root, with health checks and OCI labels, on these pinned bases (by digest, updated by Renovate): `java-jvm` on distroless Java 25 (Debian 13), `java-native` on distroless `cc` (Debian 13), `go` on distroless `static` (CGO off), `nginx` on the official unprivileged nginx image. Every runtime base must be one Trivy can scan, because Trivy only matches OS packages against the vendor's own security advisories; Alpaquita is not among its sources. Native images are compiled in a Debian 13 build stage with Liberica NIK 25 installed from BellSoft's release archive (version and checksum pinned, updated by Renovate), so builder and runtime share the same glibc and a native executable can never need a newer one than the runtime has. BellSoft's NIK container images are not used as the builder: they are Alpaquita Stream, whose glibc (2.43 today) runs ahead of Debian 13's 2.41, and the 25 in their tags is the Java version, not an Alpaquita LTS. The native check on labeled pull requests builds the runtime image from the template and starts it with the smoke tests, the same as on publish, so a broken image fails the pull request instead of the release after merge. Non-root: the distroless images use their `nonroot` variant (UID 65532) and nginx its unprivileged variant; Kubernetes sets `runAsNonRoot` with that UID, and the Kyverno non-root policy rejects any image that would start as root. The runtime's distro is independent of the developers' WSL2 Ubuntu.
 
 - Multi-architecture: JVM, Go and frontend images are built for amd64 and arm64 with `docker buildx`; native images are built on matching amd64 and arm64 runners and merged into one manifest.
 
-- Experiment: one Micronaut service is also built with Jib and one Spring Boot service with `bootBuildImage`; image size, build time, startup time, contents and vulnerabilities are compared in an ADR.
+- Experiment: one Micronaut service is also built with Jib and one Spring Boot service with `bootBuildImage`; image size, build time, startup time, contents and vulnerabilities are compared in an ADR. These experiment images are for comparison only: built in a manual or nightly job, kept out of the deploy registry paths, and never deployed or used by Compose.
 
 **Versioning and clean-up**
 
