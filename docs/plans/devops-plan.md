@@ -89,6 +89,8 @@ Development runs in an Ubuntu LTS release on WSL2: 24.04 on the main 32 GB Windo
 
 - **Memory savers:** Compose profiles start only what is needed; OpenSearch single node with a 512 MB heap; a stub virus scanner instead of ClamAV; capped JVM heaps; CI-built images pulled instead of built.
 
+- **Laptop (low-memory) mode:** the laptop never runs the full stack, kind or native builds; it is for working on one part at a time, and CI covers the rest. `task setup` sizes `.wslconfig` from the machine's RAM. `task dev SERVICE=<name>` runs one service from source with only the dependencies it declares (the same list that generates its NetworkPolicy), and replaces the services it calls with stubs generated from their contracts. The web app runs with `pnpm dev` against MSW mocks, a Go media worker against SeaweedFS and its broker alone, and unit and Testcontainers tests start only what each test needs.
+
 - **Native images** are built in CI, locally only occasionally and one at a time.
 
 - **Known issues** in the troubleshooting runbook: clock drift after sleep (`sudo hwclock -s` fixes JWT errors), growing virtual disk (compact occasionally, keep 100 GB free).
