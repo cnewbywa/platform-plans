@@ -91,6 +91,10 @@ Development runs in an Ubuntu LTS release on WSL2: 24.04 on the main 32 GB Windo
 
 - **Laptop (low-memory) mode:** the laptop never runs the full stack, kind or native builds; it is for working on one part at a time, and CI covers the rest. `task setup` sizes `.wslconfig` with memory at 75% of the machine's RAM, rounded down to a whole GB (the sample above is the 32 GB machine: 24 GB), and swap at 8 GB. `task dev -- <service> --stubs` runs one service from source with only the dependencies it declares (the same list that generates its NetworkPolicy), and replaces the services it calls with stubs generated from their contracts. The web app runs with `pnpm dev` against MSW mocks, a Go media worker against SeaweedFS and its broker alone, and unit and Testcontainers tests start only what each test needs.
 
+- **Container engine:** Docker Desktop on the main machine. The laptop may use Docker Engine installed directly in WSL2 instead, which saves Docker Desktop's separate VM and GUI; it is the same Docker API, so Compose, Testcontainers, kind and Tilt work unchanged, but Docker Sandboxes are not available there. `task setup` accepts either. Raw containerd is not used locally, because the toolchain needs the Docker API; kind and k3s already run containerd underneath.
+
+- **Docker Sandboxes (optional):** Claude Code may run in a Docker Sandbox (a microVM with its own Docker daemon and no access to the host's) for unattended work on single-service tasks, such as one service with its Testcontainers tests. Never for the full stack, which would run a second time inside the sandbox. Check that sandboxes work from WSL2 before relying on them.
+
 - **Native images** are built in CI, locally only occasionally and one at a time.
 
 - **Known issues** in the troubleshooting runbook: clock drift after sleep (`sudo hwclock -s` fixes JWT errors), growing virtual disk (compact occasionally, keep 100 GB free).
