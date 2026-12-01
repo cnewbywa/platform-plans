@@ -509,7 +509,7 @@ Skills are layered by composition: generic coding, then language, then framework
 |------------------------|--------------|---------------------------------------------------------------------------------------------------------------------------------|-------------------|
 | 1\. Base               | `core`       | coding-standards, secure-coding, testing-principles, git-workflow, api-design, event-design, mcp-design                         | No                |
 | 2\. Language           | `java`       | java25, junit6, graalvm-native, maven-build                                                                                     | No                |
-| 2\. Language           | `typescript` | typescript, node-lts, web-testing (Vitest, MSW, Playwright, axe), vite                                                          | No                |
+| 2\. Language           | `typescript` | typescript, node-lts, web-testing (Vitest, MSW, Playwright, axe), vite; the plugin runs TypeScript 7's own language server      | No                |
 | 3\. Backend framework  | `micronaut`  | micronaut5, micronaut-test, micronaut-data, micronaut-kafka, micronaut-security, micronaut-mcp, micronaut-native                | No                |
 | 3\. Frontend framework | `react`      | react19, react-testing-library, react-data, react-forms                                                                         | No                |
 | 3\. Technology         | `data`       | postgres-flyway, clickhouse, debezium-cdc, kafka-ops                                                                            | No                |
