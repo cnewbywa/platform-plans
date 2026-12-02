@@ -252,7 +252,7 @@ A team of specialist reviewer agents, run by a coordinator, reviews changes on d
 
 - Advisory only: it is not a required check.
 
-- Runs only for PRs from branches in the project's own repos, never from forks (the API key must not reach outside code); a maintainer can trigger it for a fork with a label.
+- Runs only for PRs from branches in the project's own repos, never from forks (the API key must not reach outside code); there is no override, since running it on fork code with secrets would need `pull_request_target`, which the security rules forbid. To review a fork PR, a maintainer checks it out (`gh pr checkout`) and runs `task review` locally. On the project's own PRs, adding the `ai-review` label runs the review on demand (for example on a draft, or again after changes); on fork PRs the label does nothing.
 
 - Skips Renovate and Dependabot PRs.
 
