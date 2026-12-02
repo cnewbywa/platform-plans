@@ -445,7 +445,7 @@ This plan reuses the framework-neutral skill layers from the Micronaut plan unch
 
 - Service overrides, ADRs and the non-negotiables work as in the Micronaut plan, adapted: Java with Gradle Kotlin DSL for builds only, database per service, app-mcp never touches a database, reporting-mcp read-only, tests required, no preview features, every service passes the native build.
 
-- The Claude-specific files (CLAUDE.md, skills, ADRs, templates) are created at the start of implementation.
+- The AI instruction files (AGENTS.md, plus CLAUDE.md, skills, ADRs, templates for Claude Code) are created at the start of implementation.
 
 ## Phases and risks
 

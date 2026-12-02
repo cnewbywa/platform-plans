@@ -44,7 +44,7 @@ An empty service template builds, tests and publishes from CI before any feature
 
 - Shared Dockerfile templates (java-jvm, java-native, go, nginx) in the .github repo, since the shared repos use them too, and publishing to ghcr.io, GitHub Packages Maven and npm.
 
-- `ai-skills` marketplace with layers 1 and 2 (core, java, typescript); `task review` with the reviewer subagents.
+- `ai-skills` marketplace with layers 1 and 2 (core, java, typescript); `task review` with the reviewer subagents. AI tools are optional: Claude Code is installed only with task setup -- --with-claude, task review exits cleanly without it, and each repo's AGENTS.md holds the tool-neutral instructions.
 
 - `contracts` repo skeleton (OpenAPI, AsyncAPI, Avro) and `system-tests` repo with Playwright and k6 wired up.
 

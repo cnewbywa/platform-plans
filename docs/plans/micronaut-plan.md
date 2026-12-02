@@ -534,7 +534,7 @@ Skills are layered by composition: generic coding, then language, then framework
 
 - A service may override a shared rule with a uniquely named local skill (e.g. `post-service-overrides`) that names the exact shared skill and rule, the replacement, the scope and the reason.
 
-- Overrides are also listed in the repo's `CLAUDE.md`, which is always loaded, and each links an ADR.
+- Overrides are also listed in the repo's `AGENTS.md`, the tool-neutral instructions any coding agent reads, and each links an ADR. `CLAUDE.md` imports `AGENTS.md`, so Claude Code always has them loaded, and adds only the Claude-specific parts (skills plugins, subagents).
 
 - Whole-stack differences disable a plugin and enable another in `.claude/settings.json`.
 
