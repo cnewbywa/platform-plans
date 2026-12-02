@@ -57,7 +57,7 @@ All code lives in ten public repositories under a personal GitHub account: one m
 
 ## Local environment: Windows + WSL2
 
-Development runs in Ubuntu 26.04 LTS on WSL 3.0 (distros run as WSL 2 VMs, so .wslconfig applies) on both the main 32 GB Windows machine and the laptop; task setup refuses Ubuntu older than 26.04; one implementation's full stack needs about 14–20 GB, so WSL2 gets more memory than its default and only one implementation runs at a time.
+Development runs in Linux; the plans require tools and versions, not an operating system or distro. The reference setup, used on both the main 32 GB Windows machine and the laptop, is Ubuntu 26.04 LTS on WSL 3.0 (distros run as WSL 2 VMs, so .wslconfig applies). task setup checks the tools and their versions rather than the distro; its installer uses apt, so on other distros you install the listed tools yourself, and the WSL-specific steps (.wslconfig, kernel settings) are skipped outside WSL; one implementation's full stack needs about 14–20 GB, so WSL2 gets more memory than its default and only one implementation runs at a time.
 
 **Windows: `%UserProfile%\.wslconfig`**
 
