@@ -439,7 +439,7 @@ This plan reuses the shared skill layers from the DevOps plan's AI skills sectio
 | `infra`                 | Reused            | docker, k8s-operators, github-actions                                                                                                                                             |
 | `app-spring`            | New               | app-architecture (shared text with the Micronaut app where the domain matches), app-backend-binding for Spring, app-cdc-change for the Mongo/Pulsar/Pinot pipeline, app-local-env |
 
-- Spring repos enable `core`, `java`, `spring`, `data`, `app-spring`; the frontend keeps `core`, `typescript`, `react`.
+- Spring repos enable `core`, `java`, `spring`, `data`, `app-spring`, `review`; the frontend and `media-workers` keep the plugins listed in the DevOps plan.
 
 - Framework plugins never reference each other; `micronaut` and `spring` sit side by side.
 

@@ -503,15 +503,15 @@ Code lives in public repositories under a personal GitHub account, in a hybrid l
 
 ## AI skills
 
-The shared skill layers (`core`, `java`, `typescript`, `go`, `react`, `infra`), their conventions, distribution and the override rules are in the DevOps plan's AI skills section. This implementation adds:
+The shared skill layers (`core`, `java`, `typescript`, `go`, `react`, `infra`, plus `app-shared` and `review`), their conventions, distribution and the override rules are in the DevOps plan's AI skills section. This implementation adds:
 
-| Layer                 | Plugin      | Skills                                                                                                                                                                                                                     | Mentions the app? |
-|-----------------------|-------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|
-| 3\. Backend framework | `micronaut` | micronaut5, micronaut-test, micronaut-data, micronaut-kafka, micronaut-security, micronaut-mcp, micronaut-native                                                                                                           | No                |
-| 3\. Technology        | `data`      | postgres-flyway, clickhouse, debezium-cdc, kafka-ops                                                                                                                                                                       | No                |
-| 4\. Application       | `app`       | app-architecture (framework-neutral), app-cdc-change, app-local-env, app-new-service, app-backend-binding, app-frontend-binding, app-go-worker (each Go worker's --healthcheck argument and the Kafka and Pulsar adapters) | Yes               |
+| Layer                 | Plugin      | Skills                                                                                                                          | Mentions the app? |
+|-----------------------|-------------|---------------------------------------------------------------------------------------------------------------------------------|-------------------|
+| 3\. Backend framework | `micronaut` | micronaut5, micronaut-test, micronaut-data, micronaut-kafka, micronaut-security, micronaut-mcp, micronaut-native                | No                |
+| 3\. Technology        | `data`      | postgres-flyway, clickhouse, debezium-cdc, kafka-ops                                                                            | No                |
+| 4\. Application       | `app`       | app-architecture (framework-neutral), app-cdc-change, app-local-env, app-new-service, app-backend-binding, app-frontend-binding | Yes               |
 
-Micronaut backend repos enable `core`, `java`, `micronaut`, `data`, `app`.
+Micronaut backend repos enable `core`, `java`, `micronaut`, `data`, `app`, `review`.
 
 Non-negotiables cannot be overridden and are enforced in code: Java and Maven only, database per service, app-mcp never touches a database, reporting-mcp is read-only at the database level, migrations in lockstep, tests required, no preview features, every service passes the native build.
 

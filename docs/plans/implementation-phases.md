@@ -88,7 +88,7 @@ The core product works: people post in their profile, groups and organizations, 
 
 Posts carry images and short videos, and people talk in direct messages.
 
-- First: the `go` skills plugin in `ai-skills` (layer 2: go, go-testing, go-modules), so the media workers are written with it; `media-workers` enables `core`, `go`, `review`.
+- First: the `go` skills plugin in `ai-skills` (layer 2: go, go-testing, go-modules), so the media workers are written with it; `media-workers` enables `core`, `go`, `app-shared` (with `app-go-worker`), `review`.
 
 <!-- -->
 

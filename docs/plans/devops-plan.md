@@ -230,6 +230,8 @@ Skills for AI coding tools live in the `ai-skills` repo and are layered by compo
 | 3\. Technology                 | `infra`            | docker, k8s-operators, github-actions                                                                                                                                                                                                                                                                         | No                |
 | 3\. Backend framework and data | per implementation | `micronaut` and `data` in the Micronaut plan; `spring` and the `data` additions in the Spring plan                                                                                                                                                                                                            | No                |
 | 4\. Application                | per implementation | `app` in the Micronaut plan, `app-spring` in the Spring plan                                                                                                                                                                                                                                                  | Yes               |
+| 4\. Application (shared repos) | `app-shared`       | app-go-worker (each Go worker's --healthcheck argument and the Kafka and Pulsar adapters)                                                                                                                                                                                                                     | Yes               |
+| Reviewers                      | `review`           | The AI code review team: the coordinator and the specialist reviewer subagents (see AI code review)                                                                                                                                                                                                           | No                |
 
 **Conventions**
 
@@ -243,7 +245,7 @@ Skills for AI coding tools live in the `ai-skills` repo and are layered by compo
 
 - New frameworks (e.g. Quarkus, Vue) are added beside existing plugins; each repo enables only what it uses.
 
-**Distribution.** The `ai-skills` repo is a Claude Code plugin marketplace. Each repo commits `.claude/settings.json` with `extraKnownMarketplaces` and `enabledPlugins`. Shared repos: the frontend enables `core`, `typescript`, `react`, `app`; `media-workers` enables `core`, `go`, `review`. The `go` plugin is written at the start of phase 3, with the first media worker. Backend repos are listed in each implementation plan. Service-specific domain skills live in each repo's `.claude/skills/`, and each repo's `AGENTS.md` lists its skill stack and non-negotiables. CI in `ai-skills` validates frontmatter, resolves "Builds on" references, and fails if a framework-neutral skill names a framework.
+**Distribution.** The `ai-skills` repo is a Claude Code plugin marketplace. Each repo commits `.claude/settings.json` with `extraKnownMarketplaces` and `enabledPlugins`. Shared repos: the frontend enables `core`, `typescript`, `react`, `app`, `review`; `media-workers` enables `core`, `go`, `app-shared`, `review`. Every repo enables `review`. The `go` plugin is written at the start of phase 3, with the first media worker. Backend repos are listed in each implementation plan. Service-specific domain skills live in each repo's `.claude/skills/`, and each repo's `AGENTS.md` lists its skill stack and non-negotiables. CI in `ai-skills` validates frontmatter, resolves "Builds on" references, and fails if a framework-neutral skill names a framework.
 
 **Service overrides**
 
@@ -275,7 +277,7 @@ A team of specialist reviewer agents, run by a coordinator, reviews changes on d
 
 - **Verification:** each must-fix and should-fix finding is checked against the actual code before it is shown; findings that do not hold up are dropped.
 
-- **Rules:** all agents use the repo's `AGENTS.md` (through `CLAUDE.md`) and the layered skills, so they check the project's own rules. The agents ship in the `ai-skills` plugin, so every repo gets the same team.
+- **Rules:** all agents use the repo's `AGENTS.md` (through `CLAUDE.md`) and the layered skills, so they check the project's own rules. The agents ship in the `review` plugin of `ai-skills`, so every repo gets the same team.
 
 **Locally, on demand only**
 
