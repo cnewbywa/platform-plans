@@ -88,6 +88,10 @@ The core product works: people post in their profile, groups and organizations, 
 
 Posts carry images and short videos, and people talk in direct messages.
 
+- First: the `go` skills plugin in `ai-skills` (layer 2: go, go-testing, go-modules), so the media workers are written with it; `media-workers` enables `core`, `go`, `review`.
+
+<!-- -->
+
 - media-service with SeaweedFS (S3 API; MinIO's open-source edition was archived in February 2026), after a short spike that checks the S3 features media, backups, the Pinot deep store and Pulsar offload need; ClamAV and the Go workers (image resizing, video up to 2 minutes), whose messaging interface gets both a Kafka and a Pulsar adapter now, each tested against its broker; `media-uploaded` / `media-ready` / `media-failed` events.
 
 - messaging-service: 1:1 and group conversations, read receipts, typing indicators over the BFF's real-time channel.

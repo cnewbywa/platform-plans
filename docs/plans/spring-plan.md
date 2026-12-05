@@ -429,15 +429,15 @@ Code lives in public repositories under a personal GitHub account, in a hybrid l
 
 This plan reuses the framework-neutral skill layers from the Micronaut plan unchanged and adds only new framework, build and data plugins, which is what the layered design was for.
 
-| Plugin                | Status            | Skills                                                                                                                                                                            |
-|-----------------------|-------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `core`                | Reused            | coding-standards, secure-coding, testing-principles, git-workflow, api-design, event-design, mcp-design                                                                           |
-| `java`                | Reused + extended | java25, junit6, graalvm-native, maven-build, new: gradle-build (Kotlin DSL, convention plugins, catalogs)                                                                         |
-| `typescript`, `react` | Reused            | Unchanged                                                                                                                                                                         |
-| `spring`              | New               | spring-boot4, spring-test, spring-data-mongodb, spring-pulsar, spring-security, spring-ai-mcp, spring-native-aot                                                                  |
-| `data`                | Extended          | new: mongodb-modeling, debezium-mongodb, pulsar-ops, pulsar-functions, pinot                                                                                                      |
-| `infra`               | Reused            | docker, k8s-operators, github-actions                                                                                                                                             |
-| `app-spring`          | New               | app-architecture (shared text with the Micronaut app where the domain matches), app-backend-binding for Spring, app-cdc-change for the Mongo/Pulsar/Pinot pipeline, app-local-env |
+| Plugin                  | Status            | Skills                                                                                                                                                                            |
+|-------------------------|-------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `core`                  | Reused            | coding-standards, secure-coding, testing-principles, git-workflow, api-design, event-design, mcp-design                                                                           |
+| `java`                  | Reused + extended | java25, junit6, graalvm-native, maven-build, new: gradle-build (Kotlin DSL, convention plugins, catalogs)                                                                         |
+| `typescript, react, go` | Reused            | Unchanged                                                                                                                                                                         |
+| `spring`                | New               | spring-boot4, spring-test, spring-data-mongodb, spring-pulsar, spring-security, spring-ai-mcp, spring-native-aot                                                                  |
+| `data`                  | Extended          | new: mongodb-modeling, debezium-mongodb, pulsar-ops, pulsar-functions, pinot                                                                                                      |
+| `infra`                 | Reused            | docker, k8s-operators, github-actions                                                                                                                                             |
+| `app-spring`            | New               | app-architecture (shared text with the Micronaut app where the domain matches), app-backend-binding for Spring, app-cdc-change for the Mongo/Pulsar/Pinot pipeline, app-local-env |
 
 - Spring repos enable `core`, `java`, `spring`, `data`, `app-spring`; the frontend keeps `core`, `typescript`, `react`.
 

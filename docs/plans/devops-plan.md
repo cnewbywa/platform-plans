@@ -226,7 +226,7 @@ A team of specialist reviewer agents, run by a coordinator, reviews changes on d
 | Architecture and project rules | Database per service, app-mcp never touching a database, layering, records not Lombok, events vs direct calls, non-negotiables | Always                                    |
 | Tests                          | Missing or weak tests, edge cases, whether tests assert behaviour                                                              | Always                                    |
 | Data and migrations            | Expand-then-contract, indexes, CDC and reporting lockstep, GDPR fields and erasure                                             | Migrations, entities or documents, events |
-| Concurrency and performance    | Virtual-thread pitfalls, pools, N+1 queries, caching, pagination                                                               | Java service code                         |
+| Concurrency and performance    | Virtual-thread pitfalls, pools, N+1 queries, caching, pagination                                                               | Java and Go service code                  |
 | Frontend and accessibility     | React patterns, WCAG 2.2 AA, translations in all three languages                                                               | React or TypeScript code                  |
 | Infrastructure                 | Dockerfiles, workflows, Kubernetes manifests, Terraform                                                                        | Those files                               |
 
