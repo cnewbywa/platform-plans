@@ -427,7 +427,7 @@ Code lives in public repositories under a personal GitHub account, in a hybrid l
 
 ## AI skills
 
-This plan reuses the framework-neutral skill layers from the Micronaut plan unchanged and adds only new framework, build and data plugins, which is what the layered design was for.
+This plan reuses the shared skill layers from the DevOps plan's AI skills section unchanged and adds only new framework, build and data plugins, which is what the layered design was for.
 
 | Plugin                  | Status            | Skills                                                                                                                                                                            |
 |-------------------------|-------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -443,7 +443,7 @@ This plan reuses the framework-neutral skill layers from the Micronaut plan unch
 
 - Framework plugins never reference each other; `micronaut` and `spring` sit side by side.
 
-- Service overrides, ADRs and the non-negotiables work as in the Micronaut plan, adapted: Java with Gradle Kotlin DSL for builds only, database per service, app-mcp never touches a database, reporting-mcp read-only, tests required, no preview features, every service passes the native build.
+- Service overrides and ADRs work as in the DevOps plan; the non-negotiables mirror the Micronaut plan's, adapted: Java with Gradle Kotlin DSL for builds only, database per service, app-mcp never touches a database, reporting-mcp read-only, tests required, no preview features, every service passes the native build.
 
 - The AI instruction files (AGENTS.md, plus CLAUDE.md, skills, ADRs, templates for Claude Code) are created at the start of implementation.
 

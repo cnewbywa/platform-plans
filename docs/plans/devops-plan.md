@@ -216,6 +216,47 @@ Whole user journeys and load are tested from a separate `system-tests` repo, bec
 | On demand (`task perf`)                    | Full performance runs, locally or against the AWS test environment                                                                                |
 | Later, when prod exists                    | Read-only production checks every 15 minutes with a dedicated monitoring account                                                                  |
 
+## AI skills
+
+Skills for AI coding tools live in the `ai-skills` repo and are layered by composition: generic coding, then language, then framework or technology, then application. Backend and frontend frameworks are separate plugins, so either can be replaced without touching the rest. The plugins below are shared by both implementations; each implementation plan adds its own backend framework, data and application plugins.
+
+| Layer                          | Plugin             | Skills                                                                                                                                                                                                                                                                                                        | Mentions the app? |
+|--------------------------------|--------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|
+| 1\. Base                       | `core`             | coding-standards, secure-coding, testing-principles, git-workflow, api-design, event-design, mcp-design                                                                                                                                                                                                       | No                |
+| 2\. Language                   | `java`             | java25, junit6, graalvm-native, maven-build (the Spring plan adds gradle-build)                                                                                                                                                                                                                               | No                |
+| 2\. Language                   | `typescript`       | typescript, node-lts, web-testing (Vitest, MSW, Playwright, axe), vite; the plugin runs TypeScript 7's own language server                                                                                                                                                                                    | No                |
+| 2\. Language                   | `go`               | go (idioms, errors, context and cancellation, goroutines and bounded concurrency), go-testing (table-driven tests, the race detector, integration tests with containers), go-modules (module layout, pinned dependencies, golangci-lint, govulncheck, static CGO-free builds for the distroless static image) | No                |
+| 3\. Frontend framework         | `react`            | react19, react-testing-library, react-data, react-forms                                                                                                                                                                                                                                                       | No                |
+| 3\. Technology                 | `infra`            | docker, k8s-operators, github-actions                                                                                                                                                                                                                                                                         | No                |
+| 3\. Backend framework and data | per implementation | `micronaut` and `data` in the Micronaut plan; `spring` and the `data` additions in the Spring plan                                                                                                                                                                                                            | No                |
+| 4\. Application                | per implementation | `app` in the Micronaut plan, `app-spring` in the Spring plan                                                                                                                                                                                                                                                  | Yes               |
+
+**Conventions**
+
+- Concepts sit low, framework code high: Kafka idempotency, MCP tool design and test philosophy live in `core`; `@KafkaListener`, `@Tool` and React hooks live in the framework plugins.
+
+- Each `SKILL.md` opens with a "Builds on" line naming lower skills; references point only down or sideways, and framework plugins never reference each other.
+
+- Unique skill names everywhere; plugin skills are namespaced (`java:java25`). Overrides are stated explicitly, never done by name shadowing.
+
+- Narrow descriptions so the right skill triggers; short `SKILL.md` files with details in reference files.
+
+- New frameworks (e.g. Quarkus, Vue) are added beside existing plugins; each repo enables only what it uses.
+
+**Distribution.** The `ai-skills` repo is a Claude Code plugin marketplace. Each repo commits `.claude/settings.json` with `extraKnownMarketplaces` and `enabledPlugins`. Shared repos: the frontend enables `core`, `typescript`, `react`, `app`; `media-workers` enables `core`, `go`, `review`. The `go` plugin is written at the start of phase 3, with the first media worker. Backend repos are listed in each implementation plan. Service-specific domain skills live in each repo's `.claude/skills/`, and each repo's `AGENTS.md` lists its skill stack and non-negotiables. CI in `ai-skills` validates frontmatter, resolves "Builds on" references, and fails if a framework-neutral skill names a framework.
+
+**Service overrides**
+
+- A service may override a shared rule with a uniquely named local skill (e.g. `post-service-overrides`) that names the exact shared skill and rule, the replacement, the scope and the reason.
+
+- Overrides are also listed in the repo's `AGENTS.md`, the tool-neutral instructions any coding agent reads, and each links an ADR. `CLAUDE.md` imports `AGENTS.md`, so Claude Code always has them loaded, and adds only the Claude-specific parts (skills plugins, subagents).
+
+- Whole-stack differences disable a plugin and enable another in `.claude/settings.json`.
+
+- CI lints overrides; recurring overrides are promoted into the shared skill.
+
+- Each implementation plan lists its non-negotiables, which cannot be overridden.
+
 ## AI code review
 
 A team of specialist reviewer agents, run by a coordinator, reviews changes on demand locally and automatically on pull requests; it advises, while tests and the quality gate decide.
