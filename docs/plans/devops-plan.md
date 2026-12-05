@@ -245,7 +245,20 @@ Skills for AI coding tools live in the `ai-skills` repo and are layered by compo
 
 - New frameworks (e.g. Quarkus, Vue) are added beside existing plugins; each repo enables only what it uses.
 
-**Distribution.** The `ai-skills` repo is a Claude Code plugin marketplace. Each repo commits `.claude/settings.json` with `extraKnownMarketplaces` and `enabledPlugins`. Shared repos: the frontend enables `core`, `typescript`, `react`, `app-shared`, `review`; `media-workers` enables `core`, `go`, `app-shared`, `review`. Every repo enables `review`. Shared repos use `app-shared`, never an implementation's application plugin, so they stay implementation-neutral; each implementation's backend repos use its own (`app` or `app-spring`). The `go` plugin is written at the start of phase 3, with the first media worker. Backend repos are listed in each implementation plan. Service-specific domain skills live in each repo's `.claude/skills/`, and each repo's `AGENTS.md` lists its skill stack and non-negotiables. CI in `ai-skills` validates frontmatter, resolves "Builds on" references, and fails if a framework-neutral skill names a framework.
+**Distribution.** The `ai-skills` repo is a Claude Code plugin marketplace. Each repo commits `.claude/settings.json` with `extraKnownMarketplaces` and `enabledPlugins`. Shared repos use `app-shared`, never an implementation's application plugin, so they stay implementation-neutral. `app-shared` holds `app-go-worker` and `app-frontend-binding` (moved from `app`).
+
+| Repo            | Enabled plugins                                       |
+|-----------------|-------------------------------------------------------|
+| `frontend`      | `core`, `typescript`, `react`, `app-shared`, `review` |
+| `media-workers` | `core`, `go`, `app-shared`, `review`                  |
+| `system-tests`  | `core`, `typescript`, `app-shared`, `review`          |
+| `contracts`     | `core`, `app-shared`, `review`                        |
+| `deploy`        | `core`, `infra`, `app-shared`, `review`               |
+| `infra-aws`     | `core`, `infra`, `review`                             |
+| `.github`       | `core`, `infra`, `review`                             |
+| `ai-skills`     | `core`, `review`                                      |
+
+Each plugin is enabled once it has been written; the `go` plugin is written at the start of phase 3, with the first media worker. Every code repo enables `review` (`platform-plans` is a read-only mirror and has none). Each implementation's backend repos use its own application plugin (`app` or `app-spring`) and are listed in that implementation plan. Service-specific domain skills live in each repo's `.claude/skills/`, and each repo's `AGENTS.md` lists its skill stack and non-negotiables. CI in `ai-skills` validates frontmatter, resolves "Builds on" references, and fails if a framework-neutral skill names a framework.
 
 **Service overrides**
 
