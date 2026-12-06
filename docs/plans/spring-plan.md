@@ -152,6 +152,8 @@ One Pulsar cluster carries domain events, raw CDC streams and enriched reporting
 
 - Services use Spring for Apache Pulsar: `PulsarTemplate` and `@PulsarListener`, with typed schemas registered in Pulsar's built-in schema registry (backward compatibility).
 
+- Event versioning: Pulsar's schema registry is the mechanism for compatible changes. Its backward-compatibility check accepts changes such as a new optional field, and each message carries its schema version. A breaking change is a new event on a new topic, such as `post-published-v2`; the producer publishes both until every consumer has moved, then the old topic is retired.
+
 - `Key_Shared` subscriptions keep ordering per aggregate while scaling consumers; events are keyed by aggregate ID.
 
 - Retries with a retry-letter topic, a dead-letter topic per subscription, idempotent consumers (inbox collection keyed by event ID).
@@ -175,6 +177,8 @@ Each service stores its aggregates as MongoDB documents; Debezium streams docume
 - Schema evolution via a `schemaVersion` field plus Mongock migrations; JSON Schema validators on collections; indexes declared in code and checked in tests.
 
 - Outbox: the event document is written to an `outbox` collection in the same transaction as the aggregate.
+
+- Outbox retention: each outbox document is deleted in the same transaction that inserts it, so the collection stays empty. The change stream's insert event still carries the full document, and the outbox router ignores the delete. Nothing needs cleaning up, and event payloads never linger in the database for erasure to find. The early spike on Debezium outbox payloads confirms this; if it fails, a TTL index removes outbox documents after 24 hours instead.
 
 - Licence: MongoDB Community Server is under the SSPL, which is fine for using it as an application database.
 

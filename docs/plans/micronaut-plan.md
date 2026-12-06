@@ -180,11 +180,15 @@ One Kafka cluster carries both inter-service domain events and the CDC stream to
 
 - Default publishing is the transactional outbox (event written in the same DB transaction as the change). Direct `@KafkaClient` producers only for messages not tied to a DB change.
 
+- Outbox retention: each outbox row is deleted in the same transaction that inserts it, so the table stays empty. Debezium still reads the insert from the write-ahead log, and the outbox router ignores the delete. Nothing needs cleaning up, and event payloads never linger in the database for erasure to find. The phase 1 spike on Debezium outbox payloads confirms this; if it fails, a scheduled job deletes published rows older than 24 hours instead.
+
 - Consumers: one consumer group per service, idempotent via inbox/dedupe table keyed by event ID, retries with backoff, a DLQ per consumer.
 
 - Events keyed by aggregate ID so all events for one aggregate stay ordered in one partition.
 
 - Apicurio Registry with Avro or JSON Schema, backward compatibility; AsyncAPI specs in `contracts`; a contract test checks every `events.*` topic has a registered schema.
+
+- Event versioning: Apicurio is the mechanism for compatible changes. Its backward-compatibility check accepts changes such as a new optional field, and the serializer writes the schema ID into each message. A breaking change is a new event on a new topic, `events.<service>.<event>.v2`; the producer publishes both until every consumer has moved, then the old topic is retired.
 
 - Strimzi `KafkaTopic` CRDs set retention and partitions per topic; `KafkaUser` ACLs per service (write own `events.<service>.*`, read only subscribed topics).
 
