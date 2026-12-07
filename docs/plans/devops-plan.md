@@ -408,7 +408,7 @@ Because every repository is public, no secret ever enters a repository and outsi
 
 - **Runners:** GitHub-hosted only; no self-hosted runners on public repos.
 
-- **Supply chain:** dependencies pinned and updated by Renovate; Actions pinned to commit SHAs; images signed (cosign keyless) with SBOM and provenance attestations; Trivy scans block critical vulnerabilities.
+- **Supply chain:** dependencies pinned and updated by Renovate; Actions pinned to commit SHAs, with one exception: the repositories call our own reusable workflows in `.github` at `@main`, so a merged change there takes effect in all of them at once; images signed (cosign keyless) with SBOM and provenance attestations; Trivy scans block critical vulnerabilities.
 
 - **Cluster policies (Kyverno):** only signed images from the project's ghcr.io namespace, resource limits required, no privileged containers, non-root only.
 
