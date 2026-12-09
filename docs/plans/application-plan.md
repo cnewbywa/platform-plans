@@ -338,7 +338,13 @@ Access depends on relationships (follows, memberships, admin roles) rather than 
 
 - Each app keeps its own profiles: `account-service` creates a profile the first time someone signs in to that app, since the login may have been registered through another app; `user-registered` then means the person joined this app.
 
-- Deleting the account in one app erases that app's data only, and the login stays for the other apps. Deleting the login itself, from Keycloak's account page, is announced by a Keycloak extension through a webhook to every app's `account-service`, which runs its normal erasure.
+- Deleting has two levels. **Delete my account** in one app erases that app's data only, and the login stays for the other apps. **Delete everything** removes the login and the person's data in every app:
+
+  - **Where:** every app's account settings link to Keycloak's account page, next to the app-only delete; Keycloak's Delete Account action is turned on in the realm (it is off by default).
+
+  - **Grace period:** the same 14 days as in each app. The login is deactivated at once, the user can cancel by signing in, and only after the grace period does a Keycloak extension announce the deletion and remove the login.
+
+  - **Delivery:** the extension sends the deletion through a webhook to every registered app's `account-service`. It keeps pending notifications in its own table and retries with backoff until every app confirms; each app runs its normal erasure, idempotently, so a repeated notification does no harm. A notification still unconfirmed after 24 hours alerts the operator.
 
 - Custom code the platform needs is written as Keycloak extensions (plain Java against Keycloak's extension API) or as a small Go service, never in Micronaut or Spring, so neither side of the comparison owns shared infrastructure.
 
