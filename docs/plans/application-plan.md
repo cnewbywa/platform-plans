@@ -254,7 +254,7 @@ Multi-factor authentication (MFA) is optional for individual users, required for
 
 - **Methods:** authenticator-app codes (TOTP) and passkeys or security keys (WebAuthn), plus one-time recovery codes; no SMS.
 
-- **Organization policy:** organization admins switch "Require MFA" on or off; `space-service` publishes `org-mfa-policy-changed`, and a sync component puts affected users into a Keycloak group whose conditional login flow requires a second factor.
+- **Organization policy:** organization admins switch "Require MFA" on or off in `space-service`. The BFF enforces it with step-up authentication (below), and Keycloak asks the user to enrol a second factor if they have none. No Keycloak group or sync component is involved, so with the shared login the policy applies only in the app where the organization lives.
 
 - **Existing sessions:** tokens carry how the user authenticated (`acr`/`amr` claims). When a user without an MFA session opens anything in an organization that requires MFA, the BFF triggers step-up authentication through Keycloak before the request continues.
 
@@ -316,7 +316,7 @@ Organizations get aggregate figures that help admins run the organization, not r
 
 Access depends on relationships (follows, memberships, admin roles) rather than on fixed roles, so authorization uses relationship-based access control with OpenFGA, an open-source authorization service modelled on Google's Zanzibar.
 
-- **Keycloak** stays responsible for login and for the one global role, `app-admin`.
+- **Keycloak** stays responsible for login and for the one global role, `app-admin`, which is a client role per app, so an admin of one app has no rights in another.
 
 - **OpenFGA** stores relationships such as "user A follows user B (approved)", "user C is admin of group G", "group G belongs to organization O", and answers questions like "can user X read post P?" from a model that encodes the rules in the visibility and roles tables.
 
@@ -324,9 +324,25 @@ Access depends on relationships (follows, memberships, admin roles) rather than 
 
 - Services call OpenFGA for single checks (open a post) and for list queries (which groups can this user see); feed and list queries also filter by audience IDs in the database, so lists stay fast.
 
-- The OpenFGA model lives in the contracts repo with tests for every rule in this document; it is shared by both implementations.
+- The OpenFGA model lives in the contracts repo with tests for every rule in this document; it is shared by both implementations and any later app, each loading it into its own store.
 
-- This adds one component to both architecture plans (OpenFGA with its own Postgres database), which is itself one more technology under test.
+- Keycloak and OpenFGA run once, as a shared identity platform for every app (below), rather than inside each implementation; OpenFGA is still one more technology under test.
+
+**Shared identity platform**
+
+- Keycloak and OpenFGA are deployed once, from their own `identity` repo, and serve both implementations and any later app. No custom auth service is written: each app uses its framework's own security support and a thin OpenFGA client.
+
+- One Keycloak realm for all apps, so one login works everywhere. Each app is its own client in the realm, with its own `app-admin` client role, redirect URIs and token-exchange settings.
+
+- One OpenFGA server with a separate store per app, because each app has its own users' relationships, posts and spaces. Every store loads the same model from `contracts`.
+
+- Each app keeps its own profiles: `account-service` creates a profile the first time someone signs in to that app, since the login may have been registered through another app; `user-registered` then means the person joined this app.
+
+- Deleting the account in one app erases that app's data only, and the login stays for the other apps. Deleting the login itself, from Keycloak's account page, is announced by a Keycloak extension through a webhook to every app's `account-service`, which runs its normal erasure.
+
+- Custom code the platform needs is written as Keycloak extensions (plain Java against Keycloak's extension API) or as a small Go service, never in Micronaut or Spring, so neither side of the comparison owns shared infrastructure.
+
+- Every app shares login brute-force protection, MFA enrolment, email verification and the themed login pages; Mailpit captures the platform's email until real sending exists.
 
 ## Service decomposition and key events
 
@@ -366,7 +382,7 @@ The app adds media handling, feeds and authorization to both architecture plans;
 | Media delivery   | Public media cached at the edge; private media through short-lived signed URLs                                                                                           | nginx / direct                          | CloudFront with signed URLs or cookies                    |
 | Upload safety    | File type and size checks, malware scanning before processing                                                                                                            | ClamAV container                        | ClamAV workers or a managed scanning service              |
 | Feeds            | Timelines built from events (fan-out on write to followers and members; very large audiences read on demand)                                                             | Valkey + service database               | ElastiCache for Valkey                                    |
-| Authorization    | OpenFGA with its own Postgres database                                                                                                                                   | Container                               | EKS + RDS                                                 |
+| Authorization    | OpenFGA with its own Postgres database, in the shared identity platform                                                                                                  | Container                               | EKS + RDS                                                 |
 
 - **Personal data removal** gains media: erasure deletes originals and renditions in object storage and invalidates CDN caches.
 
@@ -462,7 +478,7 @@ Users can manage their own account lifecycle without contacting an admin, coveri
 
 - **Registration and login** through Keycloak: email verification, password reset, MFA as described above. No email is actually sent in phase one: Keycloak's verification and password-reset emails are captured by Mailpit, a web inbox, in local and test environments. Real email delivery comes in a later phase together with email notifications.
 
-- **Delete my account:** confirmed with the password (and MFA if enabled). The account is deactivated immediately and erased after a 14-day grace period in which the user can cancel by signing in; erasure uses the existing erasure workflow.
+- **Delete my account:** confirmed with the password (and MFA if enabled). The account is deactivated immediately and erased after a 14-day grace period in which the user can cancel by signing in; erasure uses the existing erasure workflow. This removes the account from this app only; the shared login stays for any other app.
 
 - **Download my data:** the user requests a copy; `account-service` asks each service for that user's data (the same fan-out as erasure), builds a ZIP of JSON files and media, and offers a download link valid for 7 days. Ready within minutes in practice, always within GDPR's one month.
 

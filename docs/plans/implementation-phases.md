@@ -56,7 +56,7 @@ A user signs up, signs in with MFA through the BFF and sees their own profile.
 
 - Micronaut `platform` starters (core, web, data, security, test) on top of the phase 0 parent; first release.
 
-- Compose stack: PostgreSQL, Keycloak, Valkey, Mailpit.
+- Compose stack: PostgreSQL and Valkey, plus the shared identity platform's Compose file (Keycloak, Mailpit) from the new `identity` repo, which every app uses.
 
 - account-service (profile, settings, UUIDv7, UTC with offset), bff-service (session cookie in Valkey, token exchange), Keycloak realm with TOTP, WebAuthn and recovery codes. An application admin role exists from the start; until the admin area arrives in phase 4, MFA resets go through the Keycloak admin console, whose admin events are the audit trail.
 
@@ -72,7 +72,7 @@ The core product works: people post in their profile, groups and organizations, 
 
 - space-service: users' spaces, groups, organizations, memberships, invites that must be accepted, roles. Only the application admin creates organizations, through an admin-only endpoint called with task org:create until the admin area arrives in phase 4.
 
-- OpenFGA for ReBAC; each service writes its relationships through the outbox and the shared library.
+- OpenFGA for ReBAC, added to the shared identity platform with a store per app; each service writes its relationships through the outbox and the shared library.
 
 - Kafka (KRaft), transactional outbox, Apicurio, first inter-service events and contract tests.
 

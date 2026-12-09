@@ -34,18 +34,19 @@ Only the required checks block; images are built once after merge and the same d
 
 All code lives in ten public repositories under a personal GitHub account: one monorepo per implementation and eight shared repos.
 
-| Repo                 | Contents                                                                                                                                                                                    |
-|----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `micronaut-platform` | Monorepo: `platform/` (Maven parents, BOM, starters), `services/<name>/` for all 12 services, `data-platform/` (ClickHouse reporting layer), service generator                              |
-| `spring-platform`    | Monorepo: `build-logic/` (Gradle convention plugins, catalog), `platform/` (starters), `services/<name>/` for all 12 services, `data-platform/` (Pinot, Pulsar policies), service generator |
-| `frontend`           | React app and `web-common`, with component tests                                                                                                                                            |
-| `media-workers`      | Go media processing workers                                                                                                                                                                 |
-| `contracts`          | OpenAPI and AsyncAPI specs, OpenFGA model, generated clients and types                                                                                                                      |
-| `system-tests`       | End-to-end tests (Playwright), performance tests (k6), production checks; run against either implementation                                                                                 |
-| `deploy`             | Compose files, Kustomize, operator CRs, Keycloak realm; one folder per implementation                                                                                                       |
-| `infra-aws`          | Terraform / OpenTofu                                                                                                                                                                        |
-| `ai-skills`          | Claude Code plugin marketplace (skills, review agents)                                                                                                                                      |
-| `.github`            | Reusable workflows, issue and PR templates, the project landing page, the ruleset script                                                                                                    |
+| Repo                 | Contents                                                                                                                                                                                                                                        |
+|----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `micronaut-platform` | Monorepo: `platform/` (Maven parents, BOM, starters), `services/<name>/` for all 12 services, `data-platform/` (ClickHouse reporting layer), service generator                                                                                  |
+| `spring-platform`    | Monorepo: `build-logic/` (Gradle convention plugins, catalog), `platform/` (starters), `services/<name>/` for all 12 services, `data-platform/` (Pinot, Pulsar policies), service generator                                                     |
+| `frontend`           | React app and `web-common`, with component tests                                                                                                                                                                                                |
+| `media-workers`      | Go media processing workers                                                                                                                                                                                                                     |
+| `contracts`          | OpenAPI and AsyncAPI specs, OpenFGA model, generated clients and types                                                                                                                                                                          |
+| `system-tests`       | End-to-end tests (Playwright), performance tests (k6), production checks; run against either implementation                                                                                                                                     |
+| `deploy`             | Compose files, Kustomize, operator CRs; one folder per implementation                                                                                                                                                                           |
+| `identity`           | Shared identity platform for every app: Keycloak realm, themes and extensions (plain Java), OpenFGA server, Mailpit; its Compose file, which `task up` and `task dev` start first, Kustomize, and backups of the Keycloak and OpenFGA databases |
+| `infra-aws`          | Terraform / OpenTofu                                                                                                                                                                                                                            |
+| `ai-skills`          | Claude Code plugin marketplace (skills, review agents)                                                                                                                                                                                          |
+| `.github`            | Reusable workflows, issue and PR templates, the project landing page, the ruleset script                                                                                                                                                        |
 
 - **Finding things:** the README of `.github` is the landing page, states that this is a technology test project, and links both implementations; it and the main repos are pinned on the account profile. The plans themselves are mirrored read-only into a separate platform-plans repo (docs/plans/), pushed from claude.ai whenever they change.
 
@@ -254,6 +255,7 @@ Skills for AI coding tools live in the `ai-skills` repo and are layered by compo
 | `system-tests`  | `core`, `typescript`, `app-shared`, `review`          |
 | `contracts`     | `core`, `app-shared`, `review`                        |
 | `deploy`        | `core`, `infra`, `app-shared`, `review`               |
+| `identity`      | `core`, `java`, `infra`, `review`                     |
 | `infra-aws`     | `core`, `infra`, `review`                             |
 | `.github`       | `core`, `infra`, `review`                             |
 | `ai-skills`     | `core`, `review`                                      |
