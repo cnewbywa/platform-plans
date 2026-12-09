@@ -340,7 +340,7 @@ Access depends on relationships (follows, memberships, admin roles) rather than 
 
 - Deleting has two levels. **Delete my account** in one app erases that app's data only, and the login stays for the other apps. **Delete everything** removes the login and the person's data in every app:
 
-  - **Where:** every app's account settings link to Keycloak's account page, next to the app-only delete; Keycloak's Delete Account action is turned on in the realm (it is off by default).
+  - **Where:** every app's account settings link to Keycloak's account page, next to the app-only delete; the action there comes from the same Keycloak extension, because Keycloak's built-in Delete Account removes the login immediately, so it stays off.
 
   - **Grace period:** the same 14 days as in each app. The login is deactivated at once, the user can cancel by signing in, and only after the grace period does a Keycloak extension announce the deletion and remove the login.
 
