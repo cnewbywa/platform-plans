@@ -54,7 +54,7 @@ An empty service template builds, tests and publishes from CI before any feature
 
 A user signs up, signs in with MFA through the BFF and sees their own profile.
 
-- Micronaut `platform` starters (core, web, data, security, test) on top of the phase 0 parent; first release.
+- Micronaut `platform` starters `platform-starter-core`, `platform-starter-data` and `platform-test` on top of the phase 0 parent; first release. There is no separate web or security starter: core carries those defaults (Problem Details, health, JWT resource server, role mapping). `platform-starter-kafka` comes when Kafka arrives, and `platform-starter-mcp` with the MCP servers.
 
 - Compose stack: PostgreSQL and Valkey, plus the shared identity platform's Compose file (Keycloak, Mailpit) from the new `identity` repo, which every app uses.
 
